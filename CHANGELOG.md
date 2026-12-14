@@ -8,6 +8,8 @@ break the command line or the files the tool writes.
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-15
+
 ### Fixed
 
 - `install` and `config` refuse a system folder of the distro (such as `/etc`, `/usr` or `/var`), a hidden folder or `~/comfyui-backups` as the models folder. The models folder is handed to the Linux user and mounted read-write into ComfyUI, so a custom node could have changed the distro's own files or the backups through it. The scripts that create and mount the folder refuse them too.
