@@ -368,6 +368,15 @@ def test_a_models_path_inside_the_project_folder_is_refused(cli, runner):
     changed_nothing(runner)
 
 
+@pytest.mark.parametrize("path", ["/etc/models", "/usr/share/models", "~/.ssh", "~/comfyui-backups"])
+def test_a_models_path_custom_nodes_could_use_against_the_distro_is_refused(cli, runner, path):
+    result = cli("config", "--models-path", path, "--json")
+
+    assert result.exit_code == 2, result.stderr
+    assert "custom nodes could change" in result.json["message"]
+    changed_nothing(runner)
+
+
 def test_a_refused_value_among_valid_ones_changes_nothing_at_all(cli, runner):
     result = cli("config", "--port", "9000", "--pinned-memory", "off", "--launch-flags", "--privileged")
 

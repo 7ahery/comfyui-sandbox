@@ -58,6 +58,8 @@ A command asks through the `Prompter` home gives it (`comfyui_sandbox.prompts`),
 asks, in the same order, checked the same way. Home only draws them.
 
 - Hints are display only. Home shows them, a terminal doesn't, and a hint never changes what counts as an answer.
+- A question's lines never wrap. A hint that doesn't fit beside its line is cut short, or left out when too little of
+  it would show, so each choice stays on its own row and a click picks the choice drawn under it.
 - A type-the-name confirmation takes only the whole name. When several names would do, it's a plain text field. The
   command's own check of the answer is unchanged either way.
 - Esc backs out of a question as Ctrl+C does at a terminal: the command ends as interrupted (130). Commands ask

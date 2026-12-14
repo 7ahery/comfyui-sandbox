@@ -198,7 +198,7 @@ def build_app() -> typer.Typer:
         non_interactive: bool = typer.Option(
             False, "--non-interactive", help="Never prompt, a missing answer exits 9."
         ),
-        distro: str | None = typer.Option(None, "--distro", help="The sandbox to act on."),
+        distro: str | None = typer.Option(None, "--distro", metavar="<name>", help="The sandbox to act on."),
     ) -> None:
         # --json, --yes, --non-interactive and --distro are taken out of argv by main()
         # so they work anywhere on the command line; they are declared here for --help.

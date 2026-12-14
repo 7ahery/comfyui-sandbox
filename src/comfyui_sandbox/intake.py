@@ -33,6 +33,32 @@ LINUX_NAME = re.compile(r"[a-z][a-z0-9_-]{0,31}")
 DISTRO_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,62}")
 WSL_PATH = re.compile(r"/[A-Za-z0-9._/ -]+")
 RESERVED_USERS = frozenset({"root"})
+# The distro's own folders. The models folder is made by root (harden.sh), handed to the Linux user
+# with `chown -R` and mounted read-write into the container, so one of these as the models folder
+# would hand the distro's system files to whatever runs in ComfyUI. harden.sh and
+# deploy_comfyui.sh refuse the same list.
+SYSTEM_FOLDERS = (
+    "/bin",
+    "/boot",
+    "/dev",
+    "/etc",
+    "/init",
+    "/lib",
+    "/lib32",
+    "/lib64",
+    "/libx32",
+    "/lost+found",
+    "/mnt",
+    "/proc",
+    "/root",
+    "/run",
+    "/sbin",
+    "/snap",
+    "/sys",
+    "/tmp",
+    "/usr",
+    "/var",
+)
 
 MODELS = ("wsl", "windows")
 MEMORY = ("tune", "keep", "pinned", "both", "keep-pinned", "neither")
@@ -250,9 +276,14 @@ def parse_port(text: str | int) -> int:
     return port
 
 
+def _at_or_in(path: str, folder: str) -> bool:
+    return path == folder or path.startswith(folder + "/")
+
+
 def parse_wsl_models_path(text: str, user: str) -> str:
     """An absolute Linux path outside the project folder; `~` is the user's home. The scripts
-    reject `/`, `/home`, the home folder and anything in `~/comfyui-docker` (recreate would delete it)."""
+    reject `/`, `/home`, the home folder and anything in `~/comfyui-docker` (recreate would delete it),
+    and the distro's system folders (SYSTEM_FOLDERS)."""
     home = f"/home/{user}"
     path = text.strip()
     if path == "~" or path.startswith("~/"):
@@ -263,15 +294,31 @@ def parse_wsl_models_path(text: str, user: str) -> str:
         )
     path = posixpath.normpath(re.sub(r"/{2,}", "/", path))
     project = project_path(user)
+    suggestion = f"{home}/comfyui-models"
     if path in ("/", "/home", home):
         raise InvalidAnswer(
-            f"{path} can't hold the models: a reinstall would delete it. Use a folder inside it, "
-            f"such as {home}/comfyui-models."
+            f"{path} can't hold the models: a reinstall would delete it. Use a folder inside it, such as {suggestion}."
         )
-    if path == project or path.startswith(project + "/"):
+    if _at_or_in(path, project):
         raise InvalidAnswer(
             f"{path} is inside the project folder {project}, which a reinstall deletes. "
-            f"Use a folder outside it, such as {home}/comfyui-models."
+            f"Use a folder outside it, such as {suggestion}."
+        )
+    system = next((folder for folder in SYSTEM_FOLDERS if _at_or_in(path, folder)), None)
+    if system:
+        raise InvalidAnswer(
+            f"{path} is inside {system}, a system folder of the distro: custom nodes could change it through "
+            f"the models folder. Use a folder of its own, such as {suggestion}."
+        )
+    if _at_or_in(path, f"{home}/comfyui-backups"):
+        raise InvalidAnswer(
+            f"{path} is inside the backups folder: custom nodes could change the backups through the models "
+            f"folder. Use a folder of its own, such as {suggestion}."
+        )
+    if any(part.startswith(".") for part in path.split("/")):
+        raise InvalidAnswer(
+            f"{path} is a hidden folder, where settings live: custom nodes could change them through the "
+            f"models folder. Use a folder of its own, such as {suggestion}."
         )
     return path
 

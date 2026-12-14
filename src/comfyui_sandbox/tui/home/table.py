@@ -102,7 +102,7 @@ def sandboxes_table(
         return Panel(
             Group(
                 Text.assemble(("◇ ", st(SKY, bold=True)), ("No sandboxes yet", st(TEXT, bold=True))),
-                Text("Install one to get started: it takes about ten minutes.", st(MUTED)),
+                Text("Install one to get started: it takes about half an hour.", st(MUTED)),
             ),
             box=DASHED,
             border_style=st(LINE),

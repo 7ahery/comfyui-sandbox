@@ -30,6 +30,8 @@ from .widgets import HomeWidget, fade_in, shake
 QMARK, QUESTION, POINTER = st(SKY, bold=True), st(TEXT, bold=True), st(SKY, bold=True)
 DANGER, ANSWER = RED, SKY
 VALIDATION = st(TEXT, "#5a1730", bold=True)
+# The fewest cells a hint is shown in, its two spaces before it included: less is left out.
+MIN_HINT_ROOM = 14
 
 # What each choice does, said next to it while the pointer is on it: (icon, what it does).
 CHOICE_META = {
@@ -96,7 +98,7 @@ class Prompt(HomeWidget, HoverLinks, can_focus=True):
         return False
 
     def question(self) -> Text:
-        return question_line(self.message, self.hint)
+        return question_line(self.message, self.hint, self.app.cols())
 
     def keys(self) -> list[tuple[str, str]]:
         """What the bottom bar shows while this question is up."""
@@ -122,13 +124,27 @@ class Prompt(HomeWidget, HoverLinks, can_focus=True):
             self.future.set_exception(Cancel())
 
 
-def question_line(message: str, hint: str = "") -> Text:
-    """A question's line: the mark, the question and, faintly after it, its hint. On the same line,
-    so a hint never moves the choices or the field below it."""
-    line = Text.assemble(("◆ ", QMARK), (message, QUESTION))
+def with_hint(line: Text, hint: str, width: int | None) -> Text:
+    """line and, faintly after it, hint: cut short with an ellipsis where width ends, and left out
+    when too little of it would show. Never wrapped, so a line stays one row: what's under it
+    doesn't move, and the row a click lands on is the choice drawn there."""
+    line.no_wrap, line.overflow = True, "ellipsis"
     if hint:
-        line.append(f"  {hint}", st(FAINT, italic=True))
+        tail = Text(f"  {hint}", st(FAINT, italic=True))
+        room = None if width is None else width - line.cell_len
+        if room is None or room >= MIN_HINT_ROOM:
+            if room is not None and tail.cell_len > room:
+                tail.truncate(room - 1)
+                tail.rstrip()  # "comes back…", not "comes back …"
+                tail.append("…")
+            line.append_text(tail)
     return line
+
+
+def question_line(message: str, hint: str = "", width: int | None = None) -> Text:
+    """A question's line: the mark, the question and, faintly after it, its hint (with_hint). On the
+    same line, so a hint never moves the choices or the field below it."""
+    return with_hint(Text.assemble(("◆ ", QMARK), (message, QUESTION)), hint, width)
 
 
 class Unavailable(Text):
@@ -188,13 +204,8 @@ class SelectPrompt(Prompt):
             return Text("    " + "┄" * 16, st(LINE))
         title, value = choice
         if isinstance(title, Unavailable):  # greyed out: no pointer, no pill, and it says why if it has one
-            return Text.assemble(
-                "    ",
-                ("•", st(LINE)),
-                " ",
-                (title.plain, st(FAINT)),
-                (f"  ({title.why})" if title.why else "", st(FAINT, italic=True)),
-            )
+            line = Text.assemble("    ", ("•", st(LINE)), " ", (title.plain, st(FAINT)))
+            return with_hint(line, f"({title.why})" if title.why else "", self.app.cols())
         danger = isinstance(title, Text) and str(title.style) == DANGER
         label = title.plain if isinstance(title, Text) else title
         icon, does = CHOICE_META.get(value, ("•", "")) if isinstance(value, str) else ("•", "")
@@ -216,12 +227,12 @@ class SelectPrompt(Prompt):
             (icon, st(glow, bg, bold=True)),
             (f" {label} ", st("#ffd6df" if danger else TEXT, bg, bold=True)),
         )
-        if does:
-            line.append(f"  {does}", st(FAINT, italic=True))
-        return line
+        return with_hint(line, does, self.app.cols())
 
     def render(self) -> RenderResult:
-        return Text("\n").join([self.question(), *(self.choice_line(k) for k in range(len(self.choices)))])
+        # One row per line, whatever the width (with_hint): _choice_at maps a row to a choice.
+        lines = [self.question(), *(self.choice_line(k) for k in range(len(self.choices)))]
+        return Text("\n", no_wrap=True, overflow="ellipsis").join(lines)
 
     def action_move(self, step: int) -> None:
         k = self.index

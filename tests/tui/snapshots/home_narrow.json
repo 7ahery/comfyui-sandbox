@@ -5,7 +5,7 @@
    [
     "",
     "<logo>   S A N D B O X",
-    "<logo>   v1.0.0",
+    "<logo>   v<version>",
     "",
     "    NAME                              STATE          URL",
     "  ────────────────────────────────────────────────────────────────────────────",
@@ -34,15 +34,14 @@
    [
     "",
     "<logo>   S A N D B O X",
-    "<logo>   v1.0.0",
+    "<logo>   v<version>",
     "",
     "    NAME                                  STATE          URL",
     "  ────────────────────────────────────────────────────────────────────────────",
     "  # flux-dev…nts-2026-autumn              ○ stopped      — port 8194",
     "",
     "  ◆ What do you want to do with flux-dev-experiments-2026-autumn?",
-    "   ❯ ▶ Start (in its own window)   opens its own run window, then comes back",
-    "  here",
+    "   ❯ ▶ Start (in its own window)   opens its own run window, then comes back…",
     "      ▷ Run here",
     "      ≡ Show logs",
     "      ↑ Update…",
@@ -55,6 +54,7 @@
     "      ← Back",
     "",
     "",
+    "",
     "  ↑↓  move    enter  choose    esc  back    ctrl+c  quit        VRAM 10.0/24 GB"
    ]
   ],
@@ -63,7 +63,7 @@
    [
     "",
     "<logo>   S A N D B O X",
-    "<logo>   v1.0.0",
+    "<logo>   v<version>",
     "",
     "    ✓  Workflows and ComfyUI settings                📁 user",
     "    ✓  Input files (images you load into workflows)  📁 input",
@@ -92,7 +92,7 @@
    [
     "",
     "<logo>   S A N D B O X",
-    "<logo>   v1.0.0",
+    "<logo>   v<version>",
     "",
     "   ✓  Save the custom-node snapshot                                         <t>",
     "   ✓  Write comfyui-<stamp>.tar                                     <t>",

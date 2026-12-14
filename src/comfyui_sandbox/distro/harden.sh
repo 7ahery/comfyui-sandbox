@@ -65,6 +65,13 @@ wsl)
     "$home/comfyui-docker/"*|//|/home/|"$home/")
       echo "[error] MODELS_DIR must be its own folder outside $home/comfyui-docker (e.g. $home/comfyui-models), so recreating ComfyUI can't delete it: $MODELS_DIR" >&2; exit 1;;
   esac
+  # It is chowned to the user below and mounted into the container: never a system folder,
+  # a hidden one or the backups. Same list as intake.SYSTEM_FOLDERS and deploy_comfyui.sh.
+  case "$m/" in
+    /bin/*|/boot/*|/dev/*|/etc/*|/init/*|/lib/*|/lib32/*|/lib64/*|/libx32/*|/lost+found/*|/mnt/*|/proc/*|\
+    /root/*|/run/*|/sbin/*|/snap/*|/sys/*|/tmp/*|/usr/*|/var/*|"$home/comfyui-backups/"*|*/.*)
+      echo "[error] MODELS_DIR must not be a system, hidden or backups folder, which custom nodes could then change (e.g. $home/comfyui-models): $MODELS_DIR" >&2; exit 1;;
+  esac
   mountpoint -q "$MNT" && umount "$MNT" || true
   mkdir -p "$MODELS_DIR"
   # Core ComfyUI folders now; models_structure.sh adds the exact

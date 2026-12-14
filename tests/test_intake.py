@@ -134,6 +134,11 @@ def test_invalid_linux_usernames(name):
         ("/data/my models", "/data/my models"),
         ("/home/comfy/comfyui-docker2", "/home/comfy/comfyui-docker2"),
         ("/home/other/comfyui-docker", "/home/other/comfyui-docker"),
+        ("/opt/models", "/opt/models"),
+        ("/srv/models", "/srv/models"),
+        ("/etcetera/models", "/etcetera/models"),
+        ("~/comfyui-backups-models", "/home/comfy/comfyui-backups-models"),
+        ("~/my.models", "/home/comfy/my.models"),
     ],
 )
 def test_valid_wsl_models_paths(path, expected):
@@ -166,6 +171,32 @@ def test_valid_wsl_models_paths(path, expected):
 def test_rejected_wsl_models_paths(path):
     with pytest.raises(InvalidAnswer):
         intake.parse_wsl_models_path(path, "comfy")
+
+
+@pytest.mark.parametrize(
+    "path, why",
+    [
+        ("/etc", "system folder"),
+        ("/etc/models", "system folder"),
+        ("/usr/share/models", "system folder"),
+        ("/var/lib/docker", "system folder"),
+        ("/root/models", "system folder"),
+        ("/mnt/c/models", "system folder"),
+        ("/tmp/models", "system folder"),
+        ("/data/../usr/models", "system folder"),
+        ("~/.ssh", "hidden folder"),
+        ("~/.local/bin", "hidden folder"),
+        ("/data/.models", "hidden folder"),
+        ("~/comfyui-backups", "backups folder"),
+        ("~/comfyui-backups/models", "backups folder"),
+    ],
+)
+def test_a_models_folder_that_custom_nodes_could_use_against_the_distro_is_rejected(path, why):
+    # The models folder is chowned to the user by root and mounted read-write into the container,
+    # so these would hand a malicious node the distro's system files, its settings or the backups.
+    with pytest.raises(InvalidAnswer, match=why) as refused:
+        intake.parse_wsl_models_path(path, "comfy")
+    assert "/home/comfy/comfyui-models" in str(refused.value)
 
 
 @pytest.mark.parametrize("path", [r"C:\AI\Models", "d:/ai/models", r"C:\Models\\"])

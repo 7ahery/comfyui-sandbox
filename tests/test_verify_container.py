@@ -1,0 +1,115 @@
+"""verify.sh's container checklist, in real bash against a fake `docker`.
+
+The README promises that `verify` checks each isolation layer on the running system. These cover the
+layers the container holds that a redeploy with other settings could lose: its own network and
+namespaces, and exactly two mounts, the models folder being one of its own.
+"""
+
+import subprocess
+
+import pytest
+
+from comfyui_sandbox.wsl import script_text
+from toolchain import bash
+
+MODES = "network=comfyui-docker_default pid= ipc=private uts= userns="
+MOUNTS = "/home/comfy/comfyui-docker/data->/workspace\n/home/comfy/comfyui-models->/models"
+
+FAKE_DOCKER = r"""
+docker(){
+  case "$*" in
+    "inspect -f {{.State.Running}} comfyui") echo true;;
+    "port comfyui 8188") echo 127.0.0.1:8188;;
+    "exec comfyui id -u") echo 1000;;
+    *"{{.HostConfig.Privileged}}"*) echo false;;
+    *RestartPolicy*) echo no;;
+    *CapDrop*) echo "[ALL]";;
+    *SecurityOpt*) echo "[no-new-privileges:true]";;
+    *NetworkMode*) printf '%s\n' "$FAKE_MODES";;
+    *Mounts*) printf '%s\n' "$FAKE_MOUNTS";;
+    "exec comfyui printenv COMFY_ARGS") echo --enable-manager;;
+    *) echo "unexpected docker call: $*" >&2; return 1;;
+  esac
+}
+curl(){ echo 200; }
+"""
+
+
+def container_checks(modes: str = MODES, mounts: str = MOUNTS) -> subprocess.CompletedProcess:
+    script = script_text("verify.sh")
+    helpers = script.split('echo "== WSL isolation =="', 1)[0]
+    container = 'echo "== ComfyUI container =="' + script.split('echo "== ComfyUI container =="', 1)[1]
+    done = subprocess.run(
+        [bash(), "-s"],
+        input=FAKE_DOCKER + helpers + container,
+        env={"PATH": "/usr/bin:/bin", "GPU_MODE": "cpu", "FAKE_MODES": modes, "FAKE_MOUNTS": mounts},
+        capture_output=True,
+        text=True,
+        timeout=10,
+    )
+    assert "command not found" not in done.stderr, done.stderr
+    assert "unexpected docker call" not in done.stderr, done.stderr
+    return done
+
+
+def test_a_container_with_its_own_namespaces_and_two_mounts_passes():
+    done = container_checks()
+
+    assert done.returncode == 0, done.stdout
+    assert "[PASS] own network and namespaces (no host networking)" in done.stdout
+    assert "[PASS] only data/ and the models folder mounted" in done.stdout
+
+
+@pytest.mark.parametrize(
+    ("modes", "shared"),
+    [
+        ("network=host pid= ipc=private uts= userns=", "network"),
+        ("network=comfyui-docker_default pid=host ipc=host uts= userns=", "pid ipc"),
+        ("network=comfyui-docker_default pid= ipc=private uts=host userns=host", "uts userns"),
+    ],
+)
+def test_host_networking_or_a_shared_namespace_fails(modes, shared):
+    done = container_checks(modes=modes)
+
+    assert done.returncode == 1, done.stdout
+    assert f"[FAIL] shares the distro's namespaces: {shared}" in done.stdout
+    assert "[HINT] Redeploy the container: 'comfyui-sandbox rebuild'." in done.stdout
+
+
+def test_unreadable_namespace_modes_fail_rather_than_pass():
+    done = container_checks(modes="")
+
+    assert done.returncode == 1, done.stdout
+    assert "[FAIL] network and namespace modes could not be read" in done.stdout
+
+
+@pytest.mark.parametrize("mount", ["/home/comfy->/home", "/var/run/docker.sock->/var/run/docker.sock"])
+def test_a_third_mount_fails(mount):
+    done = container_checks(mounts=f"{MOUNTS}\n{mount}")
+
+    assert done.returncode == 1, done.stdout
+    assert "[FAIL] unexpected mounts" in done.stdout or "[FAIL] docker.sock mounted" in done.stdout
+
+
+def test_unreadable_mounts_fail_rather_than_pass():
+    done = container_checks(mounts="")
+
+    assert done.returncode == 1, done.stdout
+    assert "[FAIL] the container's mounts could not be read" in done.stdout
+
+
+@pytest.mark.parametrize("models", ["/etc", "/usr/share/models", "/home/comfy/.local", "/home/comfy/comfyui-backups"])
+def test_a_models_folder_custom_nodes_could_use_against_the_distro_fails(models):
+    # A sandbox whose models folder was chosen before intake refused these is caught here.
+    done = container_checks(mounts=f"/home/comfy/comfyui-docker/data->/workspace\n{models}->/models")
+
+    assert done.returncode == 1, done.stdout
+    assert f"[FAIL] the models folder {models} is a system, hidden or backups folder" in done.stdout
+    assert "config --models-path ~/comfyui-models" in done.stdout
+
+
+@pytest.mark.parametrize("models", ["/mnt/models", "/data/my models"])
+def test_a_windows_models_mount_or_a_folder_of_its_own_passes(models):
+    done = container_checks(mounts=f"/home/comfy/comfyui-docker/data->/workspace\n{models}->/models")
+
+    assert done.returncode == 0, done.stdout

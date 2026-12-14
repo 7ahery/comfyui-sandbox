@@ -23,6 +23,14 @@ case "$models_real/" in
   "$project_real/"*|//|/home/|"$(realpath -m "$HOME")/")
     echo "[error] MODELS_DIR must be its own folder outside $PROJECT_DIR (e.g. $HOME/comfyui-models), so recreating ComfyUI can't delete it: $MODELS_DIR" >&2; exit 1;;
 esac
+# It is mounted read-write into the container: never a system folder, a hidden one or the
+# backups. /mnt/models is the Windows folder harden.sh mounts. Same list as harden.sh.
+case "$models_real/" in
+  /mnt/models/) ;;
+  /bin/*|/boot/*|/dev/*|/etc/*|/init/*|/lib/*|/lib32/*|/lib64/*|/libx32/*|/lost+found/*|/mnt/*|/proc/*|\
+  /root/*|/run/*|/sbin/*|/snap/*|/sys/*|/tmp/*|/usr/*|/var/*|"$(realpath -m "$HOME")/comfyui-backups/"*|*/.*)
+    echo "[error] MODELS_DIR must not be a system, hidden or backups folder, which custom nodes could then change (e.g. $HOME/comfyui-models): $MODELS_DIR" >&2; exit 1;;
+esac
 
 [ "$(id -u)" = 0 ] && { echo "[error] run as the normal user, not root" >&2; exit 1; }
 docker info >/dev/null 2>&1 || { echo "[error] cannot reach Docker as $(id -un) (docker group? restart the distro)" >&2; exit 1; }

@@ -137,9 +137,30 @@ if [ "$(docker inspect -f '{{.State.Running}}' comfyui 2>/dev/null)" = true ]; t
   else fail "capabilities not dropped" "Redeploy the container: 'comfyui-sandbox rebuild'."; fi
   if docker inspect -f '{{.HostConfig.SecurityOpt}}' comfyui | grep -q no-new-privileges; then pass "no-new-privileges set"
   else fail "no-new-privileges missing" "Redeploy the container: 'comfyui-sandbox rebuild'."; fi
-  mounts=$(docker inspect -f '{{range .Mounts}}{{.Source}}->{{.Destination}} {{end}}' comfyui)
-  if echo "$mounts" | grep -q docker.sock; then fail "docker.sock mounted into container" "Redeploy the container: 'comfyui-sandbox rebuild'."
-  else pass "mounts: $mounts"; fi
+  # Its own network, process, IPC, host name and user namespaces: "host" in any of them shares the distro's.
+  modes=$(docker inspect -f 'network={{.HostConfig.NetworkMode}} pid={{.HostConfig.PidMode}} ipc={{.HostConfig.IpcMode}} uts={{.HostConfig.UTSMode}} userns={{.HostConfig.UsernsMode}}' comfyui 2>/dev/null)
+  shared=$(printf '%s\n' $modes | sed -n 's/=host$//p' | tr '\n' ' ')
+  if [ -z "$modes" ]; then fail "network and namespace modes could not be read" "Is the container healthy? See 'comfyui-sandbox logs'."
+  elif [ -n "$shared" ]; then fail "shares the distro's namespaces: ${shared% }" "Redeploy the container: 'comfyui-sandbox rebuild'."
+  else pass "own network and namespaces (no host networking)"; fi
+  # Exactly two mounts: data/ at /workspace and the models folder at /models.
+  mounts=$(docker inspect -f '{{range .Mounts}}{{.Source}}->{{.Destination}}{{println}}{{end}}' comfyui 2>/dev/null)
+  extra=$(printf '%s\n' "$mounts" | grep -vE -e '->/(workspace|models)$' -e '^$')
+  models_src=$(printf '%s\n' "$mounts" | sed -n 's#->/models$##p')
+  # Same list as harden.sh and deploy_comfyui.sh: the container can change everything in it.
+  case "$models_src/" in
+    /mnt/models/) models_bad="" ;;
+    /bin/*|/boot/*|/dev/*|/etc/*|/init/*|/lib/*|/lib32/*|/lib64/*|/libx32/*|/lost+found/*|/mnt/*|/proc/*|\
+    /root/*|/run/*|/sbin/*|/snap/*|/sys/*|/tmp/*|/usr/*|/var/*|*/comfyui-backups/*|*/.*) models_bad=1 ;;
+    *) models_bad="" ;;
+  esac
+  if printf '%s\n' "$mounts" | grep -q docker.sock; then fail "docker.sock mounted into container" "Redeploy the container: 'comfyui-sandbox rebuild'."
+  elif [ -z "$mounts" ]; then fail "the container's mounts could not be read" "Is the container healthy? See 'comfyui-sandbox logs'."
+  elif [ -n "$extra" ]; then fail "unexpected mounts: $(echo $extra)" "Redeploy the container: 'comfyui-sandbox rebuild'."
+  elif [ -n "$models_bad" ]; then
+    fail "the models folder $models_src is a system, hidden or backups folder that custom nodes can change" \
+      "Move the models to a folder of their own, then run 'comfyui-sandbox config --models-path ~/comfyui-models'."
+  else pass "only data/ and the models folder mounted: $(echo $mounts)"; fi
   if [ "$GPU_MODE" = nvidia ]; then
     gpu=$(docker exec comfyui python -c 'import torch;print(torch.cuda.is_available(), torch.cuda.get_device_name(0) if torch.cuda.is_available() else "")' 2>/dev/null)
     case "$gpu" in True*) pass "PyTorch sees GPU: ${gpu#True }";;

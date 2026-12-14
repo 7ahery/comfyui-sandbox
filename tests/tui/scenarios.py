@@ -26,6 +26,7 @@ import textual.app
 from comfyui_sandbox.tui.gateway import Sandbox
 from comfyui_sandbox.tui.gateway.demo import DemoGateway, LaunchScenario, Scenario, home, seed_sandboxes, telemetry
 from comfyui_sandbox.tui.home.app import SandboxApp
+from comfyui_sandbox.tui.logo import VERSION
 from comfyui_sandbox.tui.run_window.app import LaunchApp
 from comfyui_sandbox.tui.states import SandboxState
 
@@ -71,8 +72,9 @@ def normalize(s: str) -> str:
     s = re.sub(r"[━╸]+ <t>", "<bar> <t>", s)  # a draining "press again" bar
     s = re.sub(r"[━╸]{5,}", lambda m: f"<bar:{len(m.group())}>", s)  # how far a bar is filled
     s = re.sub(r"(?m)^[ #]*#{3,}[ #]*$", "<banner>", s)  # the run window's logo, resolving or glitching
+    s = s.replace(VERSION, "v<version>")  # the installed CLI's, which a release changes
     # The hero's logo previews operations as noise: only the wordmark beside it is stable.
-    s = re.sub(r"(?m)^ +[# ]+?(?= {3}(?:S A N D B O X|v1\.0\.0)$)", "<logo>", s)
+    s = re.sub(r"(?m)^ +[# ]+?(?= {3}(?:S A N D B O X|v<version>)$)", "<logo>", s)
     return s
 
 
@@ -563,8 +565,10 @@ async def home_empty(r: Rec) -> None:
 
 
 async def home_splash(r: Rec) -> None:
-    await r.wait("S A N D B O X")
-    await r.snap("splash", settle=2.6)
+    # The tagline types in last, and the splash ends 0.4 s after its last letter. Waiting for that
+    # letter, rather than a fixed time a busy machine lands on another step, makes the screen the same.
+    await r.wait("one key away.")
+    await r.snap("splash", settle=0)
     await r.press("x")
     await r.wait("Pick a sandbox or an action")
     await r.snap("home after splash", settle=1.0)

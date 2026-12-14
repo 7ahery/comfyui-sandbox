@@ -3,6 +3,7 @@
 The point of the project is an isolated ComfyUI, so these rules hold everywhere and the CLI enforces them. Don't relax one to make a feature easier: a change that needs to is a new decision.
 
 - Never weaken isolation: no automount or interop in the distro, no extra Windows mounts, no binding to `0.0.0.0`, no `privileged`, host networking, extra capabilities or `docker.sock`. `config` refuses values that would do any of these (`commands.config.check_isolation`).
+- The models folder is mounted read-write into the container, so it is a folder of its own: never a system folder of the distro, a hidden folder or the backups folder. `install` and `config` refuse those (`intake.parse_wsl_models_path`), the scripts that create and mount it refuse them too, and `verify` fails on one.
 - Never type, store or echo passwords. The Linux user has none; root tasks use `wsl -u root`.
 - Never install a Linux NVIDIA driver in the distro.
 - Prefer `wsl --terminate <distro>`. `wsl --shutdown` stops the user's other distros, so it needs confirmation ([0009](0009-destructive-actions-need-the-sandbox-name.md)).

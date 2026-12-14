@@ -7,7 +7,7 @@
     "<banner>",
     "<banner>",
     "",
-    "                   S A N D B O X   v1.0.0",
+    "                   S A N D B O X   v<version>",
     "",
     "                          comfyui",
     " ComfyUI       0.3.66           │   PyTorch  2.9.0+cu130",

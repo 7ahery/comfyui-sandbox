@@ -45,11 +45,12 @@ to see a flow's timing without load, pass `-n 0`.
 A few TUI tests are sensitive to timing when the machine is busy (a parallel run loads it too).
 Rerun a failure alone with `-n 0` before treating it as a regression. The ones seen so far:
 
-- `tests/tui/test_snapshots.py`'s `home_splash`: the splash reveals its text gradually, and the
-  snapshot is taken after a fixed delay, so a slow frame lands on a different step. A fix would
-  wait for the last line to appear, then re-record.
 - `home_install_fail` and `tests/tui/test_quitting.py` (a `MountError` when output arrives before
   its box has mounted): seen once each, not reproduced.
+
+A snapshot taken after a fixed delay lands on a different frame when the machine is slow. Wait for
+the text that ends what the screen is showing (`Rec.wait`), as `home_splash` waits for its last
+line, rather than for a fixed time.
 
 Suspects for the rest: Textual timers and workers still firing while the app exits,
 `call_from_thread` after the app has closed, and snapshots taken before layout settles. Reproduce

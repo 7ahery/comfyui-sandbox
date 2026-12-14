@@ -63,7 +63,7 @@ def _plan(wsl: Wsl, runner: Runner, home: Path) -> Plan:
 def register(app: typer.Typer) -> None:
     @app.command()
     def prereqs(ctx: typer.Context) -> Outcome:
-        """Install or update WSL through UAC, after asking (--yes skips the question; never reboots)."""
+        """Install or update WSL through UAC, after asking (--yes skips the question). Never reboots."""
         session = ctx.obj
         deps = session.deps
         if deps.platform != "win32":

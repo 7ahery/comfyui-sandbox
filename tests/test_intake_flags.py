@@ -175,6 +175,10 @@ def test_an_invalid_flag_value_is_a_usage_error_before_anything_is_saved(install
         "/home/comfy/comfyui-docker/../comfyui-docker",
         "relative/path",
         "/models;rm",
+        "/etc",
+        "/usr/local/models",
+        "~/.config/models",
+        "~/comfyui-backups",
     ],
 )
 def test_wsl_models_paths_that_would_be_deleted_or_are_unsafe_are_rejected(install, home, path):

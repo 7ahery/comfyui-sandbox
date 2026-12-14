@@ -8,6 +8,15 @@ break the command line or the files the tool writes.
 
 ## [Unreleased]
 
+### Fixed
+
+- `install` and `config` refuse a system folder of the distro (such as `/etc`, `/usr` or `/var`), a hidden folder or `~/comfyui-backups` as the models folder. The models folder is handed to the Linux user and mounted read-write into ComfyUI, so a custom node could have changed the distro's own files or the backups through it. The scripts that create and mount the folder refuse them too.
+- `verify` checks two layers the README promised it did: the container has its own network and namespaces (no host networking), and it has only its two mounts, with a models folder of its own. A sandbox that already uses a refused models folder now fails `verify`, and its hint says how to move it.
+- Home and the run window show the installed version, not 1.0.0.
+- Home with no sandboxes says an install takes about half an hour, as the install's own plan estimates, not ten minutes.
+- In a narrow window, a choice's hint no longer wraps onto a second row, where it made a click pick the choice above the one under the mouse. A hint that doesn't fit is cut short, or left out.
+- The README links to the scripting contract at `docs/scripting.md`, not a missing `docs/contracts.md`.
+
 ## [1.1.0] - 2026-10-29
 
 ### Added

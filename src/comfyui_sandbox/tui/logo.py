@@ -5,12 +5,13 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
+from importlib.metadata import version
 
 from .canvas import Canvas
 from .noise import hash01, noise_pixel
 from .theme import MINT, PINK, RED, SKY, WHITE, cycle, mix
 
-VERSION = "v1.0.0"  # the CLI's version, once this is part of it
+VERSION = f"v{version('comfyui-sandbox')}"  # the installed CLI's, as `--version` reports it
 SUB = "S A N D B O X"  # the wordmark under or beside the logo
 
 LOGO = [  # two rows, so the hero fits a default 120x30 PowerShell window

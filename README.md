@@ -91,7 +91,7 @@ running system:
 | **No Windows programs** | The sandbox sets `interop` and Windows `PATH` import off in `/etc/wsl.conf`. It leaves shared Windows-binary handlers alone. `verify` fails when isolation cannot be established. Each new ComfyUI run checks isolation and warns on failed or inconclusive checks, then still launches. The run window keeps the warning visible. |
 | **Docker Engine, not Docker Desktop** | Installed inside the distro. Nothing on the Windows side, and no `docker.sock` handed to the container. |
 | **A non-root container** | ComfyUI runs as an unprivileged user, with every Linux capability dropped and `no-new-privileges` set (also as the Docker daemon's default). Not privileged, no host networking. |
-| **Only two mounts** | The container sees its own `data/` folder and the models folder. That's it. |
+| **Only two mounts** | The container sees its own `data/` folder and the models folder. That's it. The models folder can't be one of the distro's system folders. |
 | **Localhost only** | The port is bound to `127.0.0.1` on Windows. Nothing else on your network can reach it. |
 | **Never starts by itself** | No restart policy. Booting the distro or Docker leaves ComfyUI off until you start it. |
 
@@ -133,6 +133,9 @@ You pick one at install time, and `config --models-path` can change it later.
 - **Inside WSL**: `~/comfyui-models` in the distro. Loads fastest and needs nothing on
   Windows. Copy files in through Explorer at `\\wsl.localhost\<sandbox>\home\<user>\comfyui-models`.
 
+ComfyUI can change everything in its models folder, so it has to be a folder of its own: never a
+whole drive, a system folder such as `/etc` or `/usr`, a hidden folder or `~/comfyui-backups`.
+
 
 ## Scripting and automation
 
@@ -171,7 +174,7 @@ comfyui-sandbox install --non-interactive --distro comfy-docker --user comfy `
 | 130 | Interrupted. |
 
 `comfy`, `cm-cli` and `exec` exit with the inner command's own code. The full interface, including
-each command's `data`, is in [docs/contracts.md](docs/contracts.md).
+each command's `data`, is in [docs/scripting.md](docs/scripting.md).
 
 </details>
 

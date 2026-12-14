@@ -5,7 +5,7 @@
    [
     "",
     "<logo>   S A N D B O X",
-    "<logo>   v1.0.0",
+    "<logo>   v<version>",
     "",
     "  ❯ comfyui-sandbox install --new",
     "",
@@ -40,7 +40,7 @@
    [
     "",
     "<logo>   S A N D B O X",
-    "<logo>   v1.0.0",
+    "<logo>   v<version>",
     "",
     "  ❯ comfyui-sandbox install --new",
     "",
@@ -75,7 +75,7 @@
    [
     "",
     "<logo>   S A N D B O X",
-    "<logo>   v1.0.0",
+    "<logo>   v<version>",
     "",
     "    NAME                                                                     STATE       URL                     NOTES",
     "  ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────",
@@ -110,7 +110,7 @@
    [
     "",
     "<logo>   S A N D B O X",
-    "<logo>   v1.0.0",
+    "<logo>   v<version>",
     "",
     "    NAME                                                                     STATE       URL                     NOTES",
     "  ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────",
