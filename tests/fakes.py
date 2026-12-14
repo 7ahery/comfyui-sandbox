@@ -266,6 +266,7 @@ class FakeWinapi:
     elevation_declined: bool = False
     elevated_returncode: int = 0
     port_owners: dict[int, PortOwner] = field(default_factory=dict)
+    accepting: set[int] = field(default_factory=set)  # ports that accept connections with no owner named
     folders: dict[str, PureWindowsPath] = field(
         default_factory=lambda: {
             "desktop": PureWindowsPath(r"C:\Users\user\Desktop"),
@@ -332,6 +333,11 @@ class FakeWinapi:
 
     def port_owner(self, port: int) -> PortOwner | None:
         return self.port_owners.get(port)
+
+    def port_accepts(self, port: int) -> bool:
+        """A port with a named listener accepts connections, and so does one in `accepting`: a port
+        something listens on that Windows' table doesn't show (WSL's mirrored networking)."""
+        return port in self.port_owners or port in self.accepting
 
     def acquire_instance(self, name: str) -> InstanceLock | None:
         if name in self.instances:

@@ -51,6 +51,7 @@ class WinApi(Protocol):
     def remove_shortcut(self, path: PureWindowsPath) -> bool: ...
     def is_packaged_app(self) -> bool: ...
     def port_owner(self, port: int) -> PortOwner | None: ...
+    def port_accepts(self, port: int) -> bool: ...
     def acquire_instance(self, name: str) -> InstanceLock | None: ...
     def instance_exists(self, name: str) -> bool: ...
     def open_url(self, url: str) -> None: ...
@@ -382,6 +383,48 @@ class WindowsApi:
         if pid is None:
             return None
         return PortOwner(pid, self._process_name(pid))
+
+    def port_accepts(self, port: int, *, timeout: float = 1.0) -> bool:
+        """Whether a TCP connection to 127.0.0.1:`port` is accepted, found out in milliseconds.
+
+        Not the same question as port_owner: with WSL's mirrored networking (`networkingMode=mirrored`
+        in .wslconfig) a port a distro listens on answers on Windows' loopback but has no listener in
+        Windows' table, so port_owner says None for a sandbox whose ComfyUI is up.
+
+        A plain connect to a closed loopback port takes about two seconds to fail on Windows: the
+        refusal is retried as if the SYN were lost. SIO_TCP_INITIAL_RTO with no SYN retransmissions
+        makes it fail at once. Where Windows won't take that option the connect still works, slowly.
+        """
+        import ctypes
+        import socket
+        import struct
+        from ctypes import wintypes
+
+        sio_tcp_initial_rto = 0x98000011  # _WSAIOW(IOC_VENDOR, 17)
+        unspecified_rtt, no_syn_retransmissions = 0xFFFF, 0xFE
+        ws2_32 = ctypes.WinDLL("ws2_32", use_last_error=True)
+        ws2_32.WSAIoctl.argtypes = [
+            ctypes.c_size_t,  # SOCKET
+            wintypes.DWORD,
+            ctypes.c_char_p,
+            wintypes.DWORD,
+            ctypes.c_void_p,
+            wintypes.DWORD,
+            ctypes.POINTER(wintypes.DWORD),
+            ctypes.c_void_p,
+            ctypes.c_void_p,
+        ]
+        ws2_32.WSAIoctl.restype = ctypes.c_int
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+            params = struct.pack("<HBx", unspecified_rtt, no_syn_retransmissions)  # TCP_INITIAL_RTO_PARAMETERS
+            returned = wintypes.DWORD(0)
+            ws2_32.WSAIoctl(sock.fileno(), sio_tcp_initial_rto, params, len(params), None, 0, returned, None, None)
+            sock.settimeout(timeout)
+            try:
+                sock.connect(("127.0.0.1", port))
+            except OSError:
+                return False
+            return True
 
     @staticmethod
     def _process_name(pid: int) -> str:

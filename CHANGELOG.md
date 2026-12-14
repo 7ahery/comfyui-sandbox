@@ -16,6 +16,7 @@ break the command line or the files the tool writes.
 - Home with no sandboxes says an install takes about half an hour, as the install's own plan estimates, not ten minutes.
 - In a narrow window, a choice's hint no longer wraps onto a second row, where it made a click pick the choice above the one under the mouse. A hint that doesn't fit is cut short, or left out.
 - The README links to the scripting contract at `docs/scripting.md`, not a missing `docs/contracts.md`.
+- With WSL's mirrored networking (`networkingMode=mirrored` in `.wslconfig`), home shows a sandbox whose ComfyUI is up as Running. It stayed Starting while its run window was open, and showed as Stopped without one.
 
 ## [1.1.0] - 2026-10-29
 

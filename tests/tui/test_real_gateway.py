@@ -126,6 +126,20 @@ def test_a_sandbox_whose_own_comfyui_answers_is_running(deps, home, winapi, http
     assert listed(deps)["comfyui"].state == SandboxState.RUNNING
 
 
+@pytest.mark.parametrize("window", [True, False], ids=["with a run window", "with no run window"])
+def test_with_mirrored_networking_a_sandbox_whose_comfyui_answers_is_running(deps, home, winapi, http, window):
+    # WSL's networkingMode=mirrored: the container's port answers on Windows' loopback, but Windows'
+    # listener table shows nothing on it (there is no wslrelay). Its run window must not stay Starting.
+    installed(home, "comfyui", 8188)
+    if window:
+        window_open(winapi, "comfyui")
+    winapi.accepting.add(8188)
+    http.answer(8188, '{"system": {"os": "linux"}}')
+    assert winapi.port_owner(8188) is None
+
+    assert listed(deps)["comfyui"].state == SandboxState.RUNNING
+
+
 def test_a_finished_sandbox_with_no_window_and_nothing_answering_is_stopped(deps, home, http):
     installed(home, "comfyui", 8188)
     http.refuse(8188)

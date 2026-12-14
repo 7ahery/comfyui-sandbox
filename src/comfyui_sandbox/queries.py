@@ -108,9 +108,11 @@ def own_comfyui(deps: Deps, install: Install) -> PortAnswer:
     ports are kept apart (install and config check them against each other), and the relay is
     nothing anyone could close, so naming it would only make the sandbox look blocked by itself.
     """
-    if deps.winapi.port_owner(install.port) is None:
-        # Nothing listens: nothing can answer. A connect to a closed loopback port on Windows
-        # takes the whole timeout to fail, which would hold up every read of a stopped sandbox.
+    if not deps.winapi.port_accepts(install.port):
+        # Nothing accepts a connection: nothing can answer. Asked first because an HTTP request to
+        # a closed loopback port on Windows takes seconds to fail, which would hold up every read
+        # of a stopped sandbox. Not "does Windows list a listener": with WSL's mirrored networking
+        # a sandbox's ComfyUI answers with no listener in Windows' table (WinApi.port_accepts).
         return PortAnswer(False)
     reach = check_windows_reach(deps, install.port, timeout=ANSWER_TIMEOUT)
     if reach.ok:
