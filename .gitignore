@@ -22,3 +22,6 @@ htmlcov/
 Thumbs.db
 .idea/
 .vscode/
+
+# Understand-Anything data
+.ua/
