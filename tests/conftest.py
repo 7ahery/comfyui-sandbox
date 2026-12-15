@@ -29,6 +29,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
+import typer.rich_utils
 from scripting_doc import undocumented_data_keys
 
 from comfyui_sandbox import cli as cli_module
@@ -72,6 +73,13 @@ def cli_on_path(monkeypatch, tmp_path):
     """`comfyui-sandbox` is at a fixed place on PATH, whatever machine this runs on: the run command is that path."""
     monkeypatch.setattr(cli_command, "which", lambda name: CLI_ON_PATH)
     monkeypatch.setattr(cli_command, "PYTHON", tmp_path / "no-venv" / "python.exe")
+
+
+@pytest.fixture(autouse=True)
+def help_without_forced_color(monkeypatch):
+    """Typer colors help even off a terminal when GITHUB_ACTIONS or FORCE_COLOR is set, which splits the words the
+    tests look for. It reads them on import, so its answer is replaced rather than the environment."""
+    monkeypatch.setattr(typer.rich_utils, "FORCE_TERMINAL", None)
 
 
 @pytest.fixture
