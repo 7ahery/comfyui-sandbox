@@ -46,7 +46,6 @@ Docker or the NVIDIA Container Toolkit.
 
 <p align="center">
   <img src="assets/tui-home-screen.png" alt="The comfyui-sandbox home screen: a list of sandboxes with their state, URL, models folder and notes such as an update being ready" width="100%">
-  <br><sub><code>comfyui-sandbox</code> opens home, with every sandbox on this PC</sub>
 </p>
 
 ## Get Started
@@ -68,16 +67,6 @@ irm https://raw.githubusercontent.com/7ahery/comfyui-sandbox/main/install.ps1 | 
 ```powershell
 comfyui-sandbox
 ```
-
-
-Pick **Install a new sandbox**, answer the questions, and
-watch it build. The first install takes a while.
-
-
-
-> [!NOTE]
-> ComfyUI runs while its **run window** is open. Close the window and ComfyUI stops, so nothing
-> keeps running in the background without you knowing.
 
 ## How the isolation works
 
