@@ -1,0 +1,27 @@
+#!/bin/sh
+# Refuses a commit message whose subject isn't a Conventional Commit: release-please writes the changelog and picks
+# the next version from them, and silently leaves out any other. Git runs this once `git config core.hooksPath
+# .githooks` is set, and .github/workflows/commit-messages.yml runs it on GitHub. The types are those in
+# release-please-config.json (tests/test_release_setup.py checks that they agree).
+
+types='feat|fix|perf|deps|revert|docs|style|refactor|test|build|ci|chore'
+
+subject=$(git stripspace --strip-comments < "$1" | head -n 1)
+
+case $subject in
+    'Merge '*) exit 0 ;;
+esac
+
+if printf '%s\n' "$subject" | grep -Eq "^($types)(\([a-z0-9._/-]+\))?!?: [^ ]"; then
+    exit 0
+fi
+
+cat >&2 <<MESSAGE
+Not a Conventional Commit: $subject
+
+Write the subject as "type: What changes for the user", for example:
+    fix: Refuse reinstall on an unfinished install
+Types: $(printf '%s' "$types" | sed 's/|/, /g')
+See CONTRIBUTING.md, "Commit messages".
+MESSAGE
+exit 1

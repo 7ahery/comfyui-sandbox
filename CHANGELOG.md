@@ -6,8 +6,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html). A major version may
 break the command line or the files the tool writes.
 
-## [Unreleased]
-
 ## [1.1.1] - 2026-12-15
 
 ### Fixed
