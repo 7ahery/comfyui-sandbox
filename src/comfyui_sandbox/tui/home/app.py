@@ -112,7 +112,7 @@ class SandboxApp(WakesOnInput, TracksHover, App):
         # The pulse runs at 5 Hz while an operation does, and at PULSE_IDLE_HZ otherwise.
         Pacer(self, self.pulse, lambda: self.op is not None, busy_hz=5, idle_hz=PULSE_IDLE_HZ).start()
         self.set_interval(POLL_SECONDS, self.poll)
-        self.run_worker(self.main_flow(), exit_on_error=True)
+        self.flow = self.run_worker(self.main_flow(), exit_on_error=True)
 
     def on_unmount(self) -> None:
         # However home ends (Quit, Ctrl+C, a crash), the gateway stops what it runs for home's
@@ -152,7 +152,13 @@ class SandboxApp(WakesOnInput, TracksHover, App):
     async def quit_unfinished(self) -> None:
         """Ctrl+C's second press while an operation runs: home quits (130), once it has stopped."""
         await self.stop_running()
-        self.exit(return_code=130)
+        self.leave(130)
+
+    def leave(self, return_code: int) -> None:
+        """Exits home from outside its flow (main_flow), which is stopped first: it would otherwise carry on
+        until Textual is down, and printing on a screen that's going away raises MountError."""
+        self.flow.cancel()
+        self.exit(return_code=return_code)
 
     def quit_notice(self) -> Text | None:
         """The line a running operation's screen shows under it about quitting, if any: the
@@ -333,9 +339,9 @@ class SandboxApp(WakesOnInput, TracksHover, App):
 
     def action_interrupt(self) -> None:
         if self.quitting:  # waiting for an operation to stop: never trapped, a press quits now
-            self.exit(return_code=130)
+            self.leave(130)
         elif self.splashing:  # nothing's started: Ctrl+C quits, as Quit does (main_flow)
-            self.exit(return_code=0)
+            self.leave(0)
         elif isinstance(self.prompt, Prompt):
             self.prompt.interrupt()
         elif self.prompt is not None and not self.prompt.future.done():

@@ -48,8 +48,8 @@ to see a flow's timing without load, pass `-n 0`.
 A few TUI tests are sensitive to timing when the machine is busy (a parallel run loads it too).
 Rerun a failure alone with `-n 0` before treating it as a regression. The ones seen so far:
 
-- `home_install_fail` and `tests/tui/test_quitting.py` (a `MountError` when output arrives before
-  its box has mounted): seen once each, not reproduced.
+- `home_install_fail` (a `MountError`): seen once, not reproduced. `tests/tui/test_quitting.py` failed the same way
+  because home's flow still printed after home had quit, which `SandboxApp.leave` now prevents.
 
 A snapshot taken after a fixed delay lands on a different frame when the machine is slow. Wait for
 the text that ends what the screen is showing (`Rec.wait`), as `home_splash` waits for its last

@@ -192,3 +192,25 @@ def test_ctrl_c_twice_during_an_install_quits_after_the_warning_and_stops_the_in
 
     assert app.return_code == 130
     assert started[0].result is not None and started[0].result.interrupted  # stopped, not left running
+
+
+def test_the_flow_draws_nothing_once_home_has_quit(monkeypatch):
+    """Quitting and home's flow both wait for the stopped install to end. Here the flow always wakes after home
+    has quit, as it can on a busy machine: it used to print the outcome on a screen Textual was taking down,
+    which crashed home with a MountError."""
+
+    async def slow_shutdown(self) -> None:
+        await asyncio.sleep(0.2)  # several of the flow's looks at the install (console.WAIT_TICK)
+
+    monkeypatch.setattr(SandboxApp, "on_exit_app", slow_shutdown, raising=False)
+
+    async def test(r: scenarios.Rec) -> None:
+        await r.action("Install a new sandbox")
+        await scenarios.through(r, "nothing has changed yet")
+        await r.press("enter")  # Start
+        await r.wait("Installing comfy-docker")
+        await r.press("ctrl+c", "ctrl+c")
+
+    app = home_on(DemoGateway([], scenario=Scenario(speed=0.5)), test)
+
+    assert app.return_code == 130
