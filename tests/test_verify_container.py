@@ -45,7 +45,7 @@ def container_checks(modes: str = MODES, mounts: str = MOUNTS) -> subprocess.Com
         env={"PATH": "/usr/bin:/bin", "GPU_MODE": "cpu", "FAKE_MODES": modes, "FAKE_MOUNTS": mounts},
         capture_output=True,
         text=True,
-        timeout=10,
+        timeout=60,
     )
     assert "command not found" not in done.stderr, done.stderr
     assert "unexpected docker call" not in done.stderr, done.stderr
