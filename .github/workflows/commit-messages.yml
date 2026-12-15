@@ -1,0 +1,40 @@
+# Checks pull request titles and commit subjects with the same script as the local hook. See CONTRIBUTING.md,
+# "Commit messages".
+name: Commit messages
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  conventional-commits:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check the pull request title
+        if: github.event_name == 'pull_request'
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          printf '%s\n' "$TITLE" > "$RUNNER_TEMP/message"
+          sh .githooks/commit-msg "$RUNNER_TEMP/message"
+      - name: Check the commits
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          commits=$(git rev-list --no-merges "$BASE..$HEAD")
+          failed=0
+          for commit in $commits; do
+            git log -1 --format=%B "$commit" > "$RUNNER_TEMP/message"
+            sh .githooks/commit-msg "$RUNNER_TEMP/message" || failed=1
+          done
+          exit "$failed"

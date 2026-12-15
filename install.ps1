@@ -4,12 +4,12 @@
 #
 # It installs uv with winget if it is missing, then installs the tagged release with
 # `uv tool install` and puts uv's tool folder on PATH. The line fetches this
-# script from main, so $Version is what pins the release: bump it with each release. Everything runs inside a
+# script from main, so $Version is what pins the release: release-please bumps it. Everything runs inside a
 # function and stops with `return`, never `exit`, because under `iex` an `exit` closes the user's
 # window. Keep it Windows PowerShell 5.1 compatible: that is the PowerShell every Windows has.
 
 function Install-ComfyuiSandbox {
-    $Version = 'v1.1.1'
+    $Version = 'v1.1.1' # x-release-please-version
     # GitHub's archive of the tag, not a git+ URL: uv needs Git to fetch those, and a fresh Windows has none.
     $Source = "https://github.com/7ahery/comfyui-sandbox/archive/refs/tags/$Version.zip"
 

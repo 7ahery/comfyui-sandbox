@@ -1,0 +1,25 @@
+# Keeps a release pull request open with the next version and its CHANGELOG.md section. Merging it creates the tag
+# and the GitHub Release. See CONTRIBUTING.md, "Releases".
+name: Release
+
+on:
+  push:
+    branches: [main]
+
+permissions: {}
+
+concurrency:
+  group: release-please
+
+jobs:
+  release-please:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      issues: write # the labels on the release pull request
+      pull-requests: write
+    steps:
+      - uses: googleapis/release-please-action@551209b7dd10cb61b2fbcdce28aa097d1e689759 # v5.0.3
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json

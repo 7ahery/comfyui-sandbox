@@ -113,5 +113,5 @@ def test_the_script_pins_the_project_version():
     # uv needs Git on PATH to fetch a git+ source, and a fresh Windows has none.
     assert re.findall(r'\$Source = "([^"]+)"', script) == [SOURCE.replace(tag, "$Version")]
     assert "uv tool install git+" not in readme
-    # The one-liner fetches the script from main, so a release only has to bump the pin above.
+    # The one-liner fetches the script from main, so a release only has to bump the pin above (release-please does).
     assert "raw.githubusercontent.com/7ahery/comfyui-sandbox/main/install.ps1 | iex" in readme

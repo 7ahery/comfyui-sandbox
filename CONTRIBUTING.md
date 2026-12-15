@@ -24,8 +24,11 @@ Then:
 
 ```bash
 uv sync
+git config core.hooksPath .githooks
 uv run pytest
 ```
+
+The `git config` line turns on the hook that checks your [commit messages](#commit-messages).
 
 `uv sync` installs the dev tools too, including shellcheck, ruff, ty, import-linter and Textual.
 The suite shells out to real tools and fails, rather than skips, when one of them is missing.
@@ -84,16 +87,44 @@ The CLI core and the TUI are kept apart by import-linter contracts in `pyproject
 ([ADR 0017](docs/adr/0017-two-front-ends-over-one-core.md)). `uv run lint-imports` checks them on
 their own. If a change needs to break a contract, explain why in the pull request.
 
+## Commit messages
+
+Every commit, and every pull request title, must be a
+[Conventional Commit](https://www.conventionalcommits.org/en/v1.0.0/). The changelog and the next version number
+are made from them, and a commit in any other form is left out of both.
+
+```text
+fix: Refuse reinstall on an unfinished install
+```
+
+| Type | Use it for | Changelog | Release |
+|---|---|---|---|
+| `feat` | Something new a user can do | Added | minor |
+| `fix` | A bug a user could hit | Fixed | patch |
+| `perf` | The same behavior, faster | Performance | patch |
+| `deps` | A runtime dependency change | Dependencies | patch |
+| `revert` | Undoing an earlier commit | Reverted | patch |
+| `docs`, `style`, `refactor`, `test`, `build`, `ci`, `chore` | Anything a user wouldn't notice | left out | none |
+
+- After the type, write a short imperative sentence that says what changes for the user. It is the changelog
+  line, so write it for someone who hasn't read the code. The reasons go in the body.
+- A scope is optional and lowercase: `fix(wsl): ...`.
+- A change that breaks the command line or the files the tool writes adds `!` (`feat!: ...`) and a
+  `BREAKING CHANGE: ` footer that says what to do about it. It makes a major release.
+- Put each change a user would notice in its own commit, so each gets its own line.
+
+`.githooks/commit-msg` checks the subject when you commit. On GitHub, the "Commit messages" workflow runs the same
+check on the title and every commit of a pull request, and on pushes to `main`.
+
 ## Pull requests
 
 - Keep each pull request to one change, with tests that cover it.
-- Run the whole suite before you open it.
-- Write commit subjects as a short imperative sentence that says what changes for the user,
-  for example "Refuse reinstall on an unfinished install".
+- Run the whole suite before you open it. The "Tests" workflow runs it again on GitHub.
+- Give the pull request and its commits [Conventional Commit](#commit-messages) titles. A squash merge keeps only
+  one of them, and it becomes the changelog line.
 - Text the user sees (messages, prompts, help) is plain and short, uses commas or periods rather
   than semicolons, and says what to do next when something fails.
-- Add a line under `## [Unreleased]` in [CHANGELOG.md](CHANGELOG.md) for anything a user would
-  notice.
+- Don't edit [CHANGELOG.md](CHANGELOG.md) or the version number: [release-please](#releases) does.
 - A change to what scripts and agents see (exit codes, the `--json` document, a command's `data`,
   `installs.json`) updates [docs/scripting.md](docs/scripting.md) in the same pull request. The suite
   checks the exit codes (`tests/test_exit_codes.py`) and the `data` keys (`tests/scripting_doc.py`,
@@ -101,5 +132,18 @@ their own. If a change needs to break a contract, explain why in the pull reques
   by title (`docs/scripting.md, "Exit codes"`), so a search for the title finds them. Renaming a
   section means updating those citations. A change to how a command is used updates the
   [README](README.md), and a change to a rule in [docs/tui.md](docs/tui.md) updates it.
+
+## Releases
+
+[release-please](https://github.com/googleapis/release-please) runs on every push to `main` and keeps a release
+pull request open while there is something to release. It holds the new [CHANGELOG.md](CHANGELOG.md) section and the
+version bump in `pyproject.toml`, `uv.lock`, `install.ps1` and the README badge. Merging it creates the tag and the
+GitHub Release, so never tag or bump by hand.
+
+- The workflows wait on that pull request, because a bot opened it. Click "Approve workflows to run" in its merge
+  box, again after each update, and merge once they pass.
+- To choose the version yourself, push a commit with a `Release-As: 2.0.0` footer.
+- `release-please-config.json` holds the settings, and `.release-please-manifest.json` the last released version.
+  Another file that names the version has to be added to `extra-files` there.
 
 By contributing, you agree that your contribution is licensed under the project's license.
