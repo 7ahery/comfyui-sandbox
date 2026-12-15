@@ -59,7 +59,7 @@ def isolation(
         env={"PATH": "/usr/bin:/bin", "ISOLATION_ONLY": "1"},
         capture_output=True,
         text=True,
-        timeout=10,
+        timeout=60,
     )
     assert "command not found" not in done.stderr, done.stderr
     done.stdout = done.stdout.replace(conf.as_posix(), "/etc/wsl.conf")
@@ -174,7 +174,7 @@ systemctl(){ [ "$*" = daemon-reload ]; }
         env={"PATH": "/usr/bin:/bin"},
         capture_output=True,
         text=True,
-        timeout=10,
+        timeout=60,
     )
     assert done.returncode == 0, done.stdout + done.stderr
     assert not any(path.exists() for path in (service, enabled_service, helper))

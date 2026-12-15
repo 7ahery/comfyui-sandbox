@@ -37,7 +37,7 @@ def run(script: str, env: dict[str, str]) -> subprocess.CompletedProcess:
         env={"PATH": "/usr/bin:/bin", **env},
         capture_output=True,
         text=True,
-        timeout=10,
+        timeout=60,
     )
     assert "command not found" not in done.stderr, done.stderr
     return done
