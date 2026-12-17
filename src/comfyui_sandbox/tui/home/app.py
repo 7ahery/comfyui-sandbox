@@ -16,7 +16,7 @@ from textual.containers import Horizontal, VerticalScroll
 from textual.widget import Widget
 
 from ..crash import crash_of
-from ..gateway import Gateway, GpuReading, Sandbox
+from ..gateway import Gateway, GpuReading, NewRelease, Sandbox
 from ..links import TracksHover, file_uri_path
 from ..pacing import Pacer, WakesOnInput
 from ..press_twice import armed_line
@@ -74,6 +74,7 @@ class SandboxApp(WakesOnInput, TracksHover, App):
         # sandbox (installing, stopping...), by name (mark).
         self.marks: dict[str, SandboxState] = {}
         self.gpu: GpuReading | None = None  # the latest GPU reading; None: no meters
+        self.release: NewRelease | None = None  # a newer comfyui-sandbox, for the hero's notice
         self.intro = intro  # play the splash first
         self.splashing = False  # the splash is up, in the hero's and the screen's place
         self.op: Operation | None = None  # the running operation's state, until the next screen
@@ -108,6 +109,7 @@ class SandboxApp(WakesOnInput, TracksHover, App):
         self.hero, self.body = self.query_one(Hero), self.query_one("#body", Horizontal)
         self.out = self.query_one("#out", VerticalScroll)
         self.gpu = self.gateway.gpu()
+        self.release = self.gateway.newer_release()  # starts its check
         self.chrome()
         # The pulse runs at 5 Hz while an operation does, and at PULSE_IDLE_HZ otherwise.
         Pacer(self, self.pulse, lambda: self.op is not None, busy_hz=5, idle_hz=PULSE_IDLE_HZ).start()
@@ -258,8 +260,10 @@ class SandboxApp(WakesOnInput, TracksHover, App):
         return self.op is not None and self.op.op_log is not None
 
     def pulse(self) -> None:
-        """The app's own timer: reads the GPU and re-checks the layout (the window may have changed size)."""
+        """The app's own timer: reads the GPU and whether a newer release has been found, and
+        re-checks the layout (the window may have changed size)."""
         self.gpu = self.gateway.gpu()
+        self.release = self.gateway.newer_release()
         self.chrome()
 
     # -- layout ----------------------------------------------------------------------------------

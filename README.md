@@ -71,6 +71,8 @@ irm https://raw.githubusercontent.com/7ahery/comfyui-sandbox/main/install.ps1 | 
 comfyui-sandbox
 ```
 
+To update `comfyui-sandbox` itself, run the install line again.
+
 ## How the isolation works
 
 Every sandbox is built from the same layers, and `comfyui-sandbox verify` checks each one on the

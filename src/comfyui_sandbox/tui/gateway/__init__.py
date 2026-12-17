@@ -11,18 +11,19 @@ browser or call Win32: the gateway reaches them only through `main()` and the co
 records why, and `tests/test_import_rules.py` fails the suite when either rule breaks.
 
     protocol   Gateway, and the OperationHandle a command line returns
-    records    Sandbox, CheckItem, GpuReading; Progress, Step, Question (and its kind) and Result
+    records    Sandbox, CheckItem, GpuReading, NewRelease; Progress, Step, Question (and its kind) and Result
     real       RealGateway: the real machine, through the core's read-only queries and main()
     demo       DemoGateway: the prototypes' fakes, behind the protocol
 """
 
 from .protocol import Gateway, OperationHandle
-from .records import CheckItem, GpuReading, Progress, Question, QuestionKind, Result, Sandbox, Step
+from .records import CheckItem, GpuReading, NewRelease, Progress, Question, QuestionKind, Result, Sandbox, Step
 
 __all__ = [
     "CheckItem",
     "Gateway",
     "GpuReading",
+    "NewRelease",
     "OperationHandle",
     "Progress",
     "Question",

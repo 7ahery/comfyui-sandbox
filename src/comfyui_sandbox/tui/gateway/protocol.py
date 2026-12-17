@@ -11,7 +11,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Protocol
 
-from .records import CheckItem, GpuReading, Progress, Result, Sandbox
+from .records import CheckItem, GpuReading, NewRelease, Progress, Result, Sandbox
 
 
 class OperationHandle(Protocol):
@@ -69,6 +69,12 @@ class Gateway(Protocol):
         """The latest reading of the machine's GPU, or None when there are none to be had (no
         NVIDIA GPU, or nothing to read it with): then the meters aren't shown. Read again for the
         next one; it never waits."""
+        ...
+
+    def newer_release(self) -> NewRelease | None:
+        """A comfyui-sandbox release newer than the one running, or None: none, not known yet, or
+        the check failed. The first call starts the check in the background, once a session, and
+        none waits for it: read again for what it found."""
         ...
 
     def run(self, argv: Sequence[str]) -> OperationHandle:

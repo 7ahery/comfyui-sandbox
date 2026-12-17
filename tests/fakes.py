@@ -432,9 +432,12 @@ class FakePrompter:
 @dataclass
 class FakeHttp:
     """What answers on Windows ports. By default the container does (`/system_stats` os linux);
-    script a port with `answer(port, body)` or `refuse(port)`. `urls` records every GET."""
+    script a port with `answer(port, body)` or `refuse(port)`. A whole URL (one on the internet,
+    which has no port) is scripted with `answer_url` or `refuse_url`, and nothing answers one that
+    isn't. `urls` records every GET."""
 
     replies: dict[int, str | None] = field(default_factory=dict)
+    url_replies: dict[str, HttpReply | None] = field(default_factory=dict)
     urls: list[str] = field(default_factory=list)
 
     def answer(self, port: int, body: str) -> None:
@@ -443,9 +446,21 @@ class FakeHttp:
     def refuse(self, port: int) -> None:
         self.replies[port] = None
 
+    def answer_url(self, url: str, body: str, status: int = 200) -> None:
+        self.url_replies[url] = HttpReply(status, body)
+
+    def refuse_url(self, url: str) -> None:
+        self.url_replies[url] = None
+
     def get(self, url: str, *, timeout: float = 10) -> HttpReply:
         self.urls.append(url)
-        port = int(url.split("://", 1)[1].split("/", 1)[0].rsplit(":", 1)[1])
+        host = url.split("://", 1)[1].split("/", 1)[0]
+        if url in self.url_replies or ":" not in host.rsplit("]", 1)[-1]:
+            reply = self.url_replies.get(url)
+            if reply is None:
+                raise OSError(f"nothing answers {url}")
+            return reply
+        port = int(host.rsplit(":", 1)[1])
         body = self.replies.get(port, '{"system": {"os": "linux"}}')
         if body is None:
             raise ConnectionRefusedError(f"nothing listens on {port}")

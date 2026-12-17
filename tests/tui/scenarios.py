@@ -38,9 +38,13 @@ home.open_run_window = lambda name, port, models, speed: OPENED.append(f"run-win
 home.open_browser = lambda url: OPENED.append(url)  # ty: ignore[invalid-assignment]
 
 
-def home_app(*, empty=False, fail=False, port_taken=False, speed=1.0, intro=False) -> SandboxApp:
+def home_app(*, empty=False, fail=False, port_taken=False, speed=1.0, intro=False, newer_release=None) -> SandboxApp:
     return SandboxApp(
-        DemoGateway(seed_sandboxes(empty), scenario=Scenario(speed=speed, fail=fail, port_taken=port_taken)),
+        DemoGateway(
+            seed_sandboxes(empty),
+            scenario=Scenario(speed=speed, fail=fail, port_taken=port_taken),
+            newer_release=newer_release,
+        ),
         intro=intro,
     )
 
@@ -74,7 +78,8 @@ def normalize(s: str) -> str:
     s = re.sub(r"(?m)^[ #]*#{3,}[ #]*$", "<banner>", s)  # the run window's logo, resolving or glitching
     s = s.replace(VERSION, "v<version>")  # the installed CLI's, which a release changes
     # The hero's logo previews operations as noise: only the wordmark beside it is stable.
-    s = re.sub(r"(?m)^ +[# ]+?(?= {3}(?:S A N D B O X|v<version>)$)", "<logo>", s)
+    # (A newer release's notice may follow the version.)
+    s = re.sub(r"(?m)^ +[# ]+?(?= {3}(?:S A N D B O X|v<version>(?: {3}↑ .*)?)$)", "<logo>", s)
     return s
 
 
@@ -165,6 +170,16 @@ async def home_browse(r: Rec) -> None:
     await r.press("escape", settle=0.3)
     await r.snap("esc goes back")
     await r.action("Quit")
+
+
+async def home_new_release(r: Rec) -> None:
+    """A newer comfyui-sandbox is out: the hero says so beside the version, and a click on it opens
+    the README's install section."""
+    await r.wait("v1.2.0 available")
+    await r.snap("notice", settle=1.2)
+    x = r.text.splitlines()[2].index("↑ v1.2.0 available")
+    await r.pilot.click(offset=(x + 2, 2))
+    await r.snap("clicked")
 
 
 async def home_logs(r: Rec) -> None:
@@ -639,6 +654,7 @@ HOME = {
     "home_install": (home_install, {"speed": 8}, (120, 30)),
     "home_install_fail": (home_install_fail, {"speed": 8, "fail": True}, (120, 30)),
     "home_port_taken": (home_port_taken, {"speed": 8, "port_taken": True, "empty": True}, (120, 30)),
+    "home_new_release": (home_new_release, {"newer_release": "1.2.0"}, (120, 30)),
     "home_check": (home_check, {}, (120, 30)),
     "home_empty": (home_empty, {"empty": True}, (120, 30)),
     "home_splash": (home_splash, {"intro": True}, (120, 30)),

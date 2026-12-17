@@ -1,5 +1,5 @@
-"""The records a gateway hands the screens: sandboxes, Check this PC's items, GPU readings, and an
-operation's live progress and result.
+"""The records a gateway hands the screens: sandboxes, Check this PC's items, GPU readings, a newer
+release, and an operation's live progress and result.
 
 They are the TUI's own types, never the core's (`Install`, `Output`...): the screens are written
 against these, so the core can change shape, and a redesign can rewrite the screens, without either
@@ -68,6 +68,15 @@ class CheckItem:
     value: str
     ok: bool = True
     fixable: bool = False  # the machine can set this right itself (WSL: `prereqs`)
+
+
+@dataclass(frozen=True)
+class NewRelease:
+    """A comfyui-sandbox release newer than the one running: its version ("1.2.0") and a link to
+    how to install it."""
+
+    version: str
+    link: str
 
 
 @dataclass(frozen=True)
