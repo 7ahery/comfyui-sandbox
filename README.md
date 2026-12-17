@@ -8,8 +8,8 @@
   <img alt="Python 3.14" src="https://img.shields.io/badge/python-3.14-22d3ee?style=flat-square">
   <img alt="GPU: NVIDIA" src="https://img.shields.io/badge/GPU-NVIDIA%20(CPU%20fallback)-76b900?style=flat-square">
   <!-- x-release-please-start-version -->
-  <img alt="Status: 1.1.1"
-       src="https://img.shields.io/static/v1?label=status&amp;message=1.1.1&amp;color=f59e0b&amp;style=flat-square">
+  <img alt="Status: 1.2.0"
+       src="https://img.shields.io/static/v1?label=status&amp;message=1.2.0&amp;color=f59e0b&amp;style=flat-square">
   <!-- x-release-please-end -->
 </p>
 
