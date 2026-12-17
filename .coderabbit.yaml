@@ -1,0 +1,49 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+# CodeRabbit reviews pull requests. Its comments are advice: the suite is what a pull request has to pass. See
+# CONTRIBUTING.md, "Bots".
+language: en-US
+
+reviews:
+  profile: chill
+  poem: false
+  path_filters:
+    - "!CHANGELOG.md" # release-please writes it
+    - "!uv.lock"
+    - "!tests/tui/snapshots/**" # recorded screens, reviewed by eye
+  path_instructions:
+    - path: "src/**"
+      instructions: >-
+        Check the change against the decisions in docs/adr/ and say which ADR it contradicts, if any. Use the words
+        defined in GLOSSARY.md. Text the user sees is plain and short, uses commas or periods rather than semicolons,
+        and says what to do next when something fails. A change to exit codes, the --json document, a command's data
+        or installs.json must update docs/scripting.md in the same pull request.
+    - path: "tests/**"
+      instructions: >-
+        A test waits for the text or state it checks, never for a fixed time. A missing tool makes the suite fail,
+        not skip.
+    - path: ".github/workflows/**"
+      instructions: >-
+        Actions are pinned by full commit SHA with the version in a comment. Permissions are the least the job
+        needs. Untrusted input (titles, branch names, bodies) reaches a script through env, never through ${{ }}
+        inside run.
+  auto_review:
+    enabled: true
+    drafts: false
+    ignore_title_keywords:
+      - "chore(main): release" # release-please's pull request
+  tools:
+    # The suite runs these with the project's settings and fails on any finding.
+    ruff:
+      enabled: false
+    shellcheck:
+      enabled: false
+
+knowledge_base:
+  code_guidelines:
+    # AGENTS.md and CLAUDE.md are read by default.
+    filePatterns:
+      - CONTRIBUTING.md
+      - GLOSSARY.md
+      - docs/adr/*.md
+      - docs/tui.md
+      - docs/scripting.md
