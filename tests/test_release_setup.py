@@ -76,6 +76,20 @@ def test_the_hook_and_the_changelog_know_the_same_types():
     assert found.group(1).split("|") == TYPES
 
 
+def test_dependabot_commits_pass_the_hook_and_stay_out_of_the_changelog(tmp_path):
+    """Dependabot titles its pull requests `<prefix>: bump ...`. A lock or Action update changes nothing a user
+    installs, so each prefix is a type the changelog hides (CONTRIBUTING.md, "Bots")."""
+    config = (ROOT / ".github" / "dependabot.yml").read_text(encoding="utf-8")
+    prefixes = re.findall(r"^\s+prefix:\s*(\S+)", config, re.MULTILINE)
+    hidden = {section["type"] for section in CONFIG["changelog-sections"] if section.get("hidden")}
+
+    assert len(prefixes) == config.count("package-ecosystem:")
+    assert set(prefixes) <= hidden
+    for prefix in prefixes:
+        done = check_message(tmp_path, f"{prefix}: bump the {prefix} group with 3 updates\n")
+        assert done.returncode == 0, done.stderr
+
+
 def test_the_hook_passes_shellcheck():
     done = subprocess.run(
         [shellcheck(), "--severity=warning", str(HOOK)], capture_output=True, text=True, encoding="utf-8", check=False

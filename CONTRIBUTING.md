@@ -146,4 +146,18 @@ GitHub Release, so never tag or bump by hand.
 - `release-please-config.json` holds the settings, and `.release-please-manifest.json` the last released version.
   Another file that names the version has to be added to `extra-files` there.
 
+## Bots
+
+These run on GitHub for free because the repository is public. None of them replaces the suite.
+
+- **Dependabot** (`.github/dependabot.yml`) opens one pull request a month for `uv.lock` and one for the Actions,
+  each update at least 7 days old, and one right away for a known vulnerability. It only updates the lock, so
+  `pyproject.toml`, including the exact pins of ruff and ty, changes by hand. Its titles are `build:` and `ci:`,
+  because a lock or Action update changes nothing a user installs. A security update that raises a floor in
+  `pyproject.toml` does change what users get: retitle it `deps:` before merging, so it reaches the changelog.
+- **CodeQL** (default setup, in the repository's settings) scans the Python and the workflows on each pull request
+  and on `main`. Its alerts are under Security, where Copilot Autofix suggests a fix.
+- **CodeRabbit** (`.coderabbit.yaml`) reviews each pull request against the guidelines it lists. Its comments are
+  advice. Comment `@coderabbitai review` to ask for a review again.
+
 By contributing, you agree that your contribution is licensed under the project's license.

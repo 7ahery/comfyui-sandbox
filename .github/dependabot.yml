@@ -1,0 +1,31 @@
+# Opens a pull request each month with the newer versions of the dev environment's packages and of the Actions the
+# workflows use, and one right away for a known vulnerability. See CONTRIBUTING.md, "Bots".
+version: 2
+
+updates:
+  - package-ecosystem: uv
+    directory: /
+    schedule:
+      interval: monthly
+    # Only uv.lock changes. `uv tool install` resolves a release from pyproject.toml, so the lock pins only what the
+    # suite and CI run, and the exact pins of ruff and ty stay where an upgrade is deliberate.
+    versioning-strategy: lockfile-only
+    cooldown:
+      default-days: 7 # a release that turns out malicious or broken is usually pulled within days
+    groups:
+      uv:
+        patterns: ["*"]
+    commit-message:
+      prefix: build # hidden in the changelog: a lock update changes nothing a user installs
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: ci
