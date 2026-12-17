@@ -40,10 +40,14 @@ reviews:
 
 knowledge_base:
   code_guidelines:
-    # AGENTS.md and CLAUDE.md are read by default.
+    # AGENTS.md and CLAUDE.md are read by default. A guideline file applies only under its own folder unless applyTo
+    # says where, so the ones in docs/ name the code they govern.
     filePatterns:
       - CONTRIBUTING.md
       - GLOSSARY.md
-      - docs/adr/*.md
-      - docs/tui.md
-      - docs/scripting.md
+      - files: docs/adr/*.md
+        applyTo: "**"
+      - files: docs/tui.md
+        applyTo: src/comfyui_sandbox/tui/**,tests/tui/**
+      - files: docs/scripting.md
+        applyTo: src/**,tests/**,README.md

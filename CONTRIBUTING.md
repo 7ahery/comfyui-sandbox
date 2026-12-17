@@ -153,8 +153,10 @@ These run on GitHub for free because the repository is public. None of them repl
 - **Dependabot** (`.github/dependabot.yml`) opens one pull request a month for `uv.lock` and one for the Actions,
   each update at least 7 days old, and one right away for a known vulnerability. It only updates the lock, so
   `pyproject.toml`, including the exact pins of ruff and ty, changes by hand. Its titles are `build:` and `ci:`,
-  because a lock or Action update changes nothing a user installs. A security update that raises a floor in
-  `pyproject.toml` does change what users get: retitle it `deps:` before merging, so it reaches the changelog.
+  because a lock or Action update changes nothing a user installs. When an alert can't be fixed in the lock alone
+  (an exact pin, or a floor users should no longer install below), change the constraint in `pyproject.toml`, run
+  `uv lock`, and title the commit `deps:` for a runtime dependency, so it reaches the changelog, or `build:` for a
+  dev tool.
 - **CodeQL** (default setup, in the repository's settings) scans the Python and the workflows on each pull request
   and on `main`. Its alerts are under Security, where Copilot Autofix suggests a fix.
 - **CodeRabbit** (`.coderabbit.yaml`) reviews a pull request against the guidelines it lists. Its comments are
