@@ -20,7 +20,7 @@ from collections.abc import Callable, Sequence
 from typing import Any
 
 from ...states import SandboxState, StepStatus
-from ..records import CheckItem, GpuReading, Question, QuestionKind, Result, Sandbox
+from ..records import CheckItem, GpuReading, NewRelease, Question, QuestionKind, Result, Sandbox
 from . import comfyui, home, install
 from .home import BUILD_STEP, FAIL_LINES, PC_CHECKS, FakeStep, Scenario, seed_sandboxes
 from .launch import LOAD, STEPS, LaunchScenario, Script
@@ -31,6 +31,7 @@ __all__ = ["BUILD_STEP", "DemoGateway", "DemoOperation", "LaunchScenario", "Scen
 
 USAGE = 2  # the CLI's ExitCode.USAGE: an unknown command, or a refused `config` value
 DESTRUCTIVE_REFUSED = 8  # the CLI's ExitCode.DESTRUCTIVE_REFUSED: the typed name didn't match
+RELEASE_LINK = "https://github.com/7ahery/comfyui-sandbox#get-started"  # releases.HOW_TO_UPDATE
 
 
 def options(argv: Sequence[str]) -> dict[str, str]:
@@ -54,6 +55,8 @@ class DemoGateway:
     shows). checks: what Check this PC finds (default: a ready Windows PC). gpu: False for a
     machine with no readings, so the meters hide. distros_down: sandboxes whose distro isn't
     running (default: the seeded sandbox-scratch's), so Show logs is greyed out for them.
+    newer_release: the version of a newer comfyui-sandbox release, for home's notice (default:
+    none).
 
     `ran` lists every command line it was asked to run, in order: what the screens did."""
 
@@ -66,6 +69,7 @@ class DemoGateway:
         checks: list[CheckItem] | None = None,
         gpu: bool = True,
         distros_down: Sequence[str] | None = None,
+        newer_release: str | None = None,
     ) -> None:
         self._sandboxes = seed_sandboxes() if sandboxes is None else list(sandboxes)
         # Incomplete installs: how many of their steps had finished, for Resume install. The
@@ -80,6 +84,8 @@ class DemoGateway:
         self.launch = launch
         self.checks = PC_CHECKS if checks is None else checks
         self.has_gpu = gpu
+        # FAKE: the real gateway asks GitHub, in the background, once a session.
+        self.release = None if newer_release is None else NewRelease(newer_release, RELEASE_LINK)
         self.telemetry = Telemetry()
         self.ran: list[tuple[str, ...]] = []
         self.distros_down = set(
@@ -108,6 +114,9 @@ class DemoGateway:
             return None
         self.telemetry.tick(self._sandboxes)
         return GpuReading(self.telemetry.gpu(self._sandboxes), self.telemetry.vram_total(self._sandboxes), GPU_GB)
+
+    def newer_release(self) -> NewRelease | None:
+        return self.release
 
     def close(self) -> None:
         pass  # nothing runs on its own: the telemetry ticks only when gpu() is asked

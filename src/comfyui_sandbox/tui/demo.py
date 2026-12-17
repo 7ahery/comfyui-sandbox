@@ -15,6 +15,7 @@ Home's options:
     --fail         the "Build and start ComfyUI" step fails the first time (then Resume install)
     --port-taken   a mid-run question pauses the live view during "Check this PC"
     --no-gpu       a machine with no GPU readings: the meters are hidden
+    --new-release  a newer comfyui-sandbox is out (1.2.0): the hero says so
     --speed 3      run the fake steps 3x faster
     --intro        play the splash first (it's off for now: home/splash.py's SHOW_SPLASH)
 
@@ -75,6 +76,7 @@ def home_demo(argv: list[str]) -> int:
     parser.add_argument("--fail", action="store_true", help="fail the build step the first time")
     parser.add_argument("--port-taken", action="store_true", help="ask a question mid-install")
     parser.add_argument("--no-gpu", action="store_true", help="no GPU readings: the meters are hidden")
+    parser.add_argument("--new-release", action="store_true", help="a newer comfyui-sandbox is out")
     parser.add_argument("--speed", type=float, default=1.0, help="fake step speed multiplier")
     parser.add_argument("--intro", action="store_true", help="play the splash first (off for now)")
     args = parser.parse_args(argv)
@@ -88,6 +90,7 @@ def home_demo(argv: list[str]) -> int:
         fail=args.fail,
         port_taken=args.port_taken,
         intro=args.intro,
+        new_release=args.new_release,
     )
 
 
@@ -99,6 +102,7 @@ def open_demo_home(
     fail: bool = False,
     port_taken: bool = False,
     intro: bool = False,
+    new_release: bool = False,
 ) -> int:
     """Runs home on the demo gateway in this terminal and returns its exit code (see `run_home`).
 
@@ -109,7 +113,10 @@ def open_demo_home(
     from .home.app import run_home
 
     gateway = DemoGateway(
-        seed_sandboxes(empty), gpu=gpu, scenario=Scenario(speed=speed, fail=fail, port_taken=port_taken)
+        seed_sandboxes(empty),
+        gpu=gpu,
+        scenario=Scenario(speed=speed, fail=fail, port_taken=port_taken),
+        newer_release="1.2.0" if new_release else None,
     )
     return run_home(gateway, intro=intro)
 

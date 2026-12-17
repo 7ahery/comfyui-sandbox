@@ -7,9 +7,12 @@ import random
 import time
 from collections.abc import Callable
 
+from rich.style import Style
 from rich.text import Text
 
 from ..canvas import Canvas
+from ..gateway import NewRelease
+from ..links import HoverLinks
 from ..logo import LOGO_W, SUB, VERSION, LogoLook, paint_logo
 from ..memo import Memo
 from ..noise import glitch_level
@@ -189,9 +192,10 @@ def sheen_near(intro: float) -> bool:
     return since <= SHEEN_LENGTH + SHEEN_TRAIL or since >= SHEEN_PERIOD - SHEEN_LEAD
 
 
-class Hero(HomeWidget):
+class Hero(HomeWidget, HoverLinks):
     """The logo, and on the right (when the window is wide enough) a one-line ComfyUI graph
-    that runs while sandboxes do."""
+    that runs while sandboxes do. Beside the version, a notice when a newer comfyui-sandbox is
+    out, linked to how to install it."""
 
     def __init__(self, *args, **kwargs) -> None:
         super().__init__(*args, **kwargs)
@@ -225,20 +229,30 @@ class Hero(HomeWidget):
             # Nothing but the colours' slow drift moves the logo: paint it once per drift step.
             # The step's start is the time it is painted at, so the frame depends only on the key.
             step = int(t / DRIFT_STEP)
+            release = self.app.release
 
             def still() -> Text:
                 canvas = Canvas(self.size.width, HERO_H)
                 self.paint_logo(canvas, 2, 1, step * DRIFT_STEP, intro)
-                return canvas.text()
+                return self.linked(canvas, release)
 
-            return self.still((self.size.width, step), still)
+            return self.still((self.size.width, step, release), still)
         canvas = Canvas(self.size.width, HERO_H)
         self.paint_logo(canvas, 2, 1, t, intro)
         gx = self.size.width - 2 - GRAPH_W
-        if SHOW_GRAPH and gx >= 2 + LOGO_W + 3 + max(len(SUB), len(VERSION)) + 4:
+        if SHOW_GRAPH and gx >= 2 + LOGO_W + 3 + max(len(SUB), len(VERSION) + len(NOTICE_GAP) + NOTICE_W) + 4:
             running = sum(s.state == SandboxState.RUNNING for s in self.app.sandboxes)
             paint_graph(canvas, gx, 1, t, intro, running)
-        return canvas.text()
+        return self.linked(canvas, self.app.release)
+
+    def linked(self, canvas: Canvas, release: NewRelease | None) -> Text:
+        """The canvas as Text, the release notice (painted by paint_logo) linked to its page."""
+        text = canvas.text()
+        if release is not None:
+            x, y = notice_x(2), 1 + 1
+            start = y * (canvas.width + 1) + x  # a row is width cells and a newline
+            text.stylize(Style(link=release.link, underline=True), start, start + len(notice(release)))
+        return text
 
     def paint_logo(self, c: Canvas, x0: int, y0: int, t: float, intro: float) -> None:
         """The logo wipes in from the left on start, and a sheen crosses it every SHEEN_PERIOD seconds.
@@ -256,6 +270,23 @@ class Hero(HomeWidget):
         sx = x0 + LOGO_W + 3
         c.put(sx, y0, SUB, mix(INK, SOFT, fade), bold=True)
         c.put(sx, y0 + 1, VERSION, mix(INK, FAINT, fade))
+        release = self.app.release
+        if release is not None:
+            c.put(notice_x(x0), y0 + 1, notice(release), mix(INK, VIOLET, fade))
+
+
+NOTICE_GAP = "   "  # between the version and the release notice
+NOTICE_W = len("↑ v99.99.99 available")  # the room a notice takes, for what's drawn beside it
+
+
+def notice(release: NewRelease) -> str:
+    """The hero's line about a newer comfyui-sandbox, in the "update ready" notes' words."""
+    return f"↑ v{release.version} available"
+
+
+def notice_x(x0: int) -> int:
+    """Where the notice starts, for a logo drawn at x0: after the version."""
+    return x0 + LOGO_W + 3 + len(VERSION) + len(NOTICE_GAP)
 
 
 def paint_graph(c: Canvas, gx: int, gy: int, t: float, intro: float, running: int) -> None:

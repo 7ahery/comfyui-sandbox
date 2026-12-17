@@ -10,6 +10,7 @@ Each of the protocol's parts lives in a module of its own, so they can grow apar
 
     listing     sandboxes(): the listing, the state rule and the notes
     updates     the update marks on that listing: a background check per sandbox, once a session
+    releases    newer_release(): a newer comfyui-sandbox, from a background check once a session
     meters      gpu(): the GPU readings, from a process that runs until close()
     check       check_this_pc(): the core's check, as data
     operation   run(): a command line through the CLI's main(), on a worker thread
@@ -26,11 +27,12 @@ from comfyui_sandbox import queries
 from comfyui_sandbox.deps import Deps
 
 from ..protocol import OperationHandle
-from ..records import CheckItem, GpuReading, Sandbox
+from ..records import CheckItem, GpuReading, NewRelease, Sandbox
 from . import check, listing
 from .listing import list_sandboxes
 from .meters import Meters
 from .operation import RealOperation
+from .releases import ReleaseCheck
 from .updates import UpdateChecks
 
 __all__ = ["Deps", "RealGateway"]  # Deps: for tui/entry.py, which hands them over
@@ -45,6 +47,7 @@ class RealGateway:
         self.deps = deps
         self.meters = Meters(deps)
         self.updates = UpdateChecks(deps)
+        self.releases = ReleaseCheck(deps)
 
     async def sandboxes(self) -> list[Sandbox]:
         rows = await list_sandboxes(self.deps)
@@ -59,6 +62,9 @@ class RealGateway:
 
     def gpu(self) -> GpuReading | None:
         return self.meters.reading()
+
+    def newer_release(self) -> NewRelease | None:
+        return self.releases.newer()
 
     def close(self) -> None:
         self.meters.close()

@@ -128,6 +128,18 @@ After an update home ran, the mark is dropped and the sandbox is checked again t
 
 The GPU meters come from one `nvidia-smi --loop=1` that home starts when it opens and stops when it closes.
 
+## A newer comfyui-sandbox
+
+When home opens it asks GitHub once, in the background, for comfyui-sandbox's latest release. When that's newer than
+the one running, the hero says so beside the version (`↑ v1.2.0 available`), and a click opens the README's install
+section: the CLI is installed from a release's tag, so running the install line again is how to update it
+(`uv tool upgrade` reinstalls the same tag).
+
+- It's one HTTPS request a session (5-second timeout), through the system's proxy. The run window never asks.
+- Nothing waits for it, and a check that fails or can't tell (offline, GitHub's rate limit, a version that isn't
+  `X.Y.Z`) shows nothing.
+- Only releases count, not drafts or pre-releases.
+
 ## The run window
 
 It is `run --distro <name>`, in-process: what `run` opens at a terminal, and what `start` and the desktop shortcuts
