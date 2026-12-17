@@ -1,6 +1,6 @@
-<!-- banner.svg laid out for the width of a GitHub README (about 840 px), so it shows near its
+<!-- banner.svg laid out for the width of a GitHub README (about 838 px), so it shows near its
      real size there: the logo above the sandbox rather than beside it. -->
-<svg xmlns="http://www.w3.org/2000/svg" width="840" height="500" viewBox="0 0 840 500" role="img" aria-labelledby="t d">
+<svg xmlns="http://www.w3.org/2000/svg" width="838" height="500" viewBox="0 0 838 500" role="img" aria-labelledby="t d">
   <title id="t">ComfyUI Sandbox</title>
   <desc id="d">Isolated ComfyUI on Windows. Inside the container a workflow runs through a custom node, which also tries to read your SSH keys and documents and to start PowerShell, and the container blocks each attempt.</desc>
   <style>
@@ -162,12 +162,12 @@
     </filter>
   </defs>
 
-  <rect width="840" height="500" rx="20" fill="url(#bg)"/>
-  <rect width="840" height="500" rx="20" fill="url(#grid)"/>
+  <rect width="838" height="500" rx="20" fill="url(#bg)"/>
+  <rect width="838" height="500" rx="20" fill="url(#grid)"/>
 
   <!-- Top: the pixel logo with a sheen crossing it, the wordmark and the tagline, centred
        (the logo is 378 wide, centred on x 261 here) -->
-  <g transform="translate(159 -56)">
+  <g transform="translate(158 -56)">
     <g clip-path="url(#logo-cells)">
       <rect x="72" y="92" width="378" height="60" fill="url(#logo-fill)"/>
       <polygon class="sheen" points="20,88 64,88 44,156 0,156" fill="url(#sheen)"/>
@@ -180,7 +180,7 @@
   </g>
 
   <!-- Below: a node graph inside the sandbox boundary -->
-  <g transform="translate(40 216)">
+  <g transform="translate(39 216)">
     <rect class="border" x="0" y="0" width="760" height="248" rx="18" fill="#58adff" fill-opacity="0.03"
           stroke="url(#accent)" stroke-width="2" stroke-dasharray="10 8"/>
     <!-- boundary label -->
