@@ -9,7 +9,7 @@
 # window. Keep it Windows PowerShell 5.1 compatible: that is the PowerShell every Windows has.
 
 function Install-ComfyuiSandbox {
-    $Version = 'v1.1.1' # x-release-please-version
+    $Version = 'v1.2.0' # x-release-please-version
     # GitHub's archive of the tag, not a git+ URL: uv needs Git to fetch those, and a fresh Windows has none.
     $Source = "https://github.com/7ahery/comfyui-sandbox/archive/refs/tags/$Version.zip"
 

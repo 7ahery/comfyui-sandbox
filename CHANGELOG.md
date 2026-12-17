@@ -6,6 +6,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html). A major version may
 break the command line or the files the tool writes.
 
+## [1.2.0](https://github.com/7ahery/comfyui-sandbox/compare/v1.1.1...v1.2.0) (2026-12-17)
+
+
+### Added
+
+* Show in home when a newer comfyui-sandbox is out ([#7](https://github.com/7ahery/comfyui-sandbox/issues/7)) ([6481a18](https://github.com/7ahery/comfyui-sandbox/commit/6481a1890a70d70982fb25214f27a53169a78de6))
+
+
+### Fixed
+
+* Quit home cleanly when Ctrl+C twice stops an install ([48da3a0](https://github.com/7ahery/comfyui-sandbox/commit/48da3a070528762cb50d15bc4ae56518d8d6e1ff))
+
 ## [1.1.1] - 2026-12-15
 
 ### Fixed
