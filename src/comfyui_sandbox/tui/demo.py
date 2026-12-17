@@ -15,7 +15,7 @@ Home's options:
     --fail         the "Build and start ComfyUI" step fails the first time (then Resume install)
     --port-taken   a mid-run question pauses the live view during "Check this PC"
     --no-gpu       a machine with no GPU readings: the meters are hidden
-    --new-release  a newer comfyui-sandbox is out (1.2.0): the hero says so
+    --new-release  a newer comfyui-sandbox is out (99.0.0): the hero says so
     --speed 3      run the fake steps 3x faster
     --intro        play the splash first (it's off for now: home/splash.py's SHOW_SPLASH)
 
@@ -116,7 +116,7 @@ def open_demo_home(
         seed_sandboxes(empty),
         gpu=gpu,
         scenario=Scenario(speed=speed, fail=fail, port_taken=port_taken),
-        newer_release="1.2.0" if new_release else None,
+        newer_release="99.0.0" if new_release else None,
     )
     return run_home(gateway, intro=intro)
 
