@@ -157,7 +157,8 @@ These run on GitHub for free because the repository is public. None of them repl
   `pyproject.toml` does change what users get: retitle it `deps:` before merging, so it reaches the changelog.
 - **CodeQL** (default setup, in the repository's settings) scans the Python and the workflows on each pull request
   and on `main`. Its alerts are under Security, where Copilot Autofix suggests a fix.
-- **CodeRabbit** (`.coderabbit.yaml`) reviews each pull request against the guidelines it lists. Its comments are
-  advice. Comment `@coderabbitai review` to ask for a review again.
+- **CodeRabbit** (`.coderabbit.yaml`) reviews a pull request against the guidelines it lists. Its comments are
+  advice. While the repository has fewer than 10 stars it reviews only on request: tick "Trigger review" in its
+  comment on the pull request, or comment `@coderabbitai review`.
 
 By contributing, you agree that your contribution is licensed under the project's license.
