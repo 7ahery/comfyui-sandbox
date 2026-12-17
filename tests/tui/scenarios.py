@@ -175,8 +175,10 @@ async def home_browse(r: Rec) -> None:
 async def home_new_release(r: Rec) -> None:
     """A newer comfyui-sandbox is out: the hero says so beside the version, and a click on it opens
     the README's install section."""
-    await r.wait("v1.2.0 available")
-    await r.snap("notice", settle=1.2)
+    await r.wait("v1.2.0 available")  # the hero has it from on_mount, before home draws its table
+    await r.wait("Pick a sandbox or an action")
+    await r.wait("D:\\AI\\upscale")  # the rows fill in after the picker shows: this is the last row's last cell
+    await r.snap("notice")
     x = r.text.splitlines()[2].index("↑ v1.2.0 available")
     await r.pilot.click(offset=(x + 2, 2))
     await r.snap("clicked")
