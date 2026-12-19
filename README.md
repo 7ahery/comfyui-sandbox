@@ -35,7 +35,7 @@ and attackers turned over 1,000 exposed ComfyUI servers into miners
 **comfyui-sandbox** puts a wall between that code and Windows, without making you learn WSL,
 Docker or the NVIDIA Container Toolkit.
 
-- 🧱 **Isolated by default.** Hardened Ubuntu 26.04 WSL2 distro, non-root container with every Linux capability dropped.
+- 🧱 **Isolated by default.** Hardened Ubuntu 26.04 WSL2 distro with a non-root container.
 - 🔒 **Local only.** The port is published on `127.0.0.1`, never on your network.
 - ⚡ **Full GPU speed.** NVIDIA GPUs with the right CUDA build
   picked for your card. CPU-only works too, slowly.
