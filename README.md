@@ -186,8 +186,8 @@ Still stuck? [Open an issue](../../issues) with the output of `check` and
 ## Development
 
 [CONTRIBUTING.md](CONTRIBUTING.md)
-covers the setup, the snapshot tests for the terminal UI and the lint and import rules. If you want to
-know why something is the way it is, [docs/adr/](docs/adr/) and [docs/scripting.md](docs/scripting.md) explain it.
+covers the setup, the snapshot tests for the terminal UI and the lint and import rules. To see why
+something works the way it does, read [docs/adr/](docs/adr/) and [docs/scripting.md](docs/scripting.md).
 
 ## Security
 
