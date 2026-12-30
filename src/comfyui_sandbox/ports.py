@@ -19,9 +19,16 @@ PORT_FIX = "Free it, or set another with `comfyui-sandbox config --port <n>`"
 def env_port(session, install: Subject) -> int | None:
     """`COMFY_PORT` from the install's `.env`; None when `.env` cannot be read or holds no usable port."""
     try:
-        text = envfile.read(session.wsl(), install)
-        return intake.parse_port(envfile.parse(text).get("COMFY_PORT", ""))
-    except CliError, intake.InvalidAnswer:
+        return port_in(envfile.read(session.wsl(), install))
+    except CliError:
+        return None
+
+
+def port_in(env_text: str) -> int | None:
+    """`COMFY_PORT` in the text of a `.env`; None when it holds no usable port."""
+    try:
+        return intake.parse_port(envfile.parse(env_text).get("COMFY_PORT", ""))
+    except intake.InvalidAnswer:
         return None
 
 

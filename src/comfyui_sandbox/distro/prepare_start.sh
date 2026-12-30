@@ -1,6 +1,7 @@
 # Runs as the LINUX USER, before every `docker compose up`. Exits with:
 #   0  ComfyUI can start (or its container is already up)
-#   3  something else listens on PORT
+#   3  a program on Windows listens on PORT
+#   4  a program in WSL listens on PORT (this distro or another, they share one network)
 # Env: PORT  the port the container publishes on 127.0.0.1
 #
 # A start that finds the port taken leaves the container without a network, and Docker
@@ -24,4 +25,8 @@ esac
 # Asked from inside the distro, where Docker binds the port. With WSL's mirrored networking
 # that includes what listens on Windows. Without it, a Windows program doesn't stop the
 # container from starting, and the Windows reach check reports it.
-if timeout 5 bash -c "</dev/tcp/127.0.0.1/$PORT" 2>/dev/null; then exit 3; fi
+if timeout 5 bash -c "</dev/tcp/127.0.0.1/$PORT" 2>/dev/null; then
+  # ss lists what listens in WSL, never what listens on Windows.
+  [ -z "$(ss -ltnH "sport = :$PORT" 2>/dev/null || true)" ] || exit 4
+  exit 3
+fi

@@ -82,7 +82,7 @@ def _redeploy(context: _Context) -> None:
     install, merged = context.install, context.merged
     assert merged is not None  # "Merge .env" ran first
     context.keep_distro_up()  # until ComfyUI has answered
-    steps.prepare_start(context.session, install)
+    steps.prepare_start(context.session, install, env_text=merged.text)
     # The deploy script writes the merged .env (it is in the payload) and makes the one backup.
     env = {
         "PAYLOAD": payload.build(merged.text),

@@ -153,6 +153,7 @@ class _Restore(steps.Context):
 def _extract(context: _Restore) -> None:
     # ComfyUI is stopped here (`ending_stopped` stopped it), so the files can be replaced.
     install = context.install
+    steps.prepare_start(context.session, install)  # a taken port fails here, before any file is replaced
     done = context.wsl().run_command(
         install.distro,
         install.linux_user,

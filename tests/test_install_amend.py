@@ -127,3 +127,13 @@ def test_change_without_an_unfinished_install_is_refused(install, home):
     assert result.exit_code == 2
     assert "none to resume" in result.json["message"]
     assert not (home / ".comfyui-sandbox" / "installs.json").exists()
+
+
+def test_a_port_taken_at_the_deploy_says_to_change_it_with_install(failed, install, runner):
+    # `config --port` would do nothing here: a resume writes `.env` from the saved answers.
+    runner.on_script("prepare_start.sh", returncode=3)
+
+    message = install("--json").json["message"]
+
+    assert "Port 8188 is already used" in message
+    assert "comfyui-sandbox install --port <n>" in message and "config --port" not in message

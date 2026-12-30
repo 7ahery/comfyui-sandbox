@@ -142,7 +142,7 @@ class RunWindow:
         self.keepalive.start(self.install.distro)
         self.out.step(STARTING.title)
         self.warn_about_isolation()
-        steps.prepare_start(self.session, self.install, port=self.port)
+        steps.prepare_start(self.session, self.install)
         done = self._compose("up", "-d", on_line=self.out.progress)
         if done.returncode != 0:
             raise CliError(f"docker compose up -d failed (exit {done.returncode}), the messages above say why.")

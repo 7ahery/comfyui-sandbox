@@ -18,7 +18,6 @@ from comfyui_sandbox.errors import CliError, NotReady
 from comfyui_sandbox.instance import instance_name
 from comfyui_sandbox.keepalive import Keepalive
 from comfyui_sandbox.output import Outcome, Output, PlannedStep
-from comfyui_sandbox.reach import WSL_RELAY
 from comfyui_sandbox.runner import Completed
 from comfyui_sandbox.wsl import CALL_TIMEOUT, Wsl
 
@@ -194,33 +193,34 @@ def manager_security(wsl: Wsl, out: Output, who: Subject, level: str) -> None:
     )
 
 
-# prepare_start.sh: something else listens on the port.
-PORT_TAKEN = 3
+# prepare_start.sh: what listens on the port is a program on Windows, or one in WSL.
+PORT_TAKEN_ON_WINDOWS, PORT_TAKEN_IN_WSL = 3, 4
 
 
-def prepare_start(session, who: Subject, *, port: int | None = None) -> None:
+def prepare_start(session, who: Subject, *, env_text: str | None = None, change_port: str | None = None) -> None:
     """Run before every start of the container (`docker compose up`): fails when something else holds its
     port, and removes a container that lost its network, so compose creates a new one
     (prepare_start.sh says why). A container that is already up is left alone.
 
-    port: the port it will publish. By default the one in `.env`, or the record's when `.env` has none.
-    """
-    if port is None:
-        from comfyui_sandbox import ports  # ports imports this module
+    The port is the one compose will publish: `.env`'s, or compose's default when `.env` has none, never the
+    record's (docs/adr/0005).
 
-        port = ports.env_port(session, who) or session.installs().require(who.distro).port
+    env_text: the `.env` about to be deployed, when it isn't in the distro yet.
+    change_port: the command that sets another port (by default `config --port`).
+    """
+    from comfyui_sandbox import intake, ports  # they import this module
+
+    found = ports.env_port(session, who) if env_text is None else ports.port_in(env_text)
+    port = found or intake.DEFAULT_PORT
     done = session.wsl().run_script(
         who.distro, who.linux_user, "prepare_start.sh", {"PORT": str(port)}, on_line=session.out.progress
     )
-    if done.returncode == PORT_TAKEN:
-        owner = session.deps.winapi.port_owner(port)
-        if owner is None:
-            holder = "another program"
-        elif owner.name.lower() == WSL_RELAY:
-            holder = "another WSL distro"
-        else:
-            holder = f"{owner.name or 'another program'} (PID {owner.pid})"
-        change = command_for("config --port <n>", session, who.distro)
+    if done.returncode in (PORT_TAKEN_ON_WINDOWS, PORT_TAKEN_IN_WSL):
+        holder = "another program in WSL"
+        if done.returncode == PORT_TAKEN_ON_WINDOWS:
+            owner = session.deps.winapi.port_owner(port)
+            holder = f"{owner.name or 'a program'} (PID {owner.pid})" if owner else "another program on Windows"
+        change = change_port or command_for("config --port <n>", session, who.distro)
         raise CliError(
             f"Port {port} is already used by {holder}, so ComfyUI can't start. "
             f"Close it, or choose another port with '{change}', then try again."

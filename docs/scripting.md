@@ -237,15 +237,18 @@ fails or cannot be verified. Startup warnings do not change `run`/`start` exit c
   its port is taken, ComfyUI stopped on its own, compose failed, or Windows can't reach it; 10 not ready in time;
   130 Ctrl+C. If a run window is already open for the sandbox, it only opens the browser and exits 0. At a terminal
   it shows the TUI's run window instead, with the same exit codes (see "The TUI").
+- When `.env` names a port other than the record's and that port is taken, `run` and `start` ask for another one
+  before anything starts, and exit 9 when they can't ask (see "Answering questions").
 - A sandbox has at most one run window open. `status`'s `data.run_window` says whether one is, and a window that
   crashed no longer counts.
 - `start` opens a run window (unless one is open) and waits up to about 10 minutes for Windows to reach ComfyUI:
   exit 10 on timeout, exit 1 when the window closed early.
 - `stop` stops the container, and an open run window closes.
-- Every command that starts the container (`run`, and `backup`, `install`, `node install`, `rebuild`, `reinstall`
-  and the `update` targets for their own steps) first checks from inside the distro that nothing else listens on
-  its port, and exits 1 naming the program when something does. It also replaces a container that lost its network
-  in an earlier failed start. `data/` and the models folder are kept.
+- Every command that starts the container (`run`, and `backup`, `restore`, `install`, `node install`, `rebuild`,
+  `reinstall` and the `update` targets for their own steps) first checks from inside the distro that nothing else
+  listens on its port. When something does, it exits 1 and says whether it is on Windows (naming the program when
+  Windows tells) or in WSL. `restore` and `reinstall` check before they change `data/`. It also replaces a container
+  that lost its network in an earlier failed start. `data/` and the models folder are kept.
 - `open` opens the sandbox's ComfyUI in the browser and starts nothing. When the sandbox's own ComfyUI doesn't
   answer on its port, it opens nothing and exits 1.
 
