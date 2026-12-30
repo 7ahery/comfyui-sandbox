@@ -98,6 +98,7 @@ def test_install_yes_leaves_a_hardened_distro_and_a_complete_install(install, ru
 # What install does once Docker is ready: the first start, the Manager setup, a restart, then verify.
 DEPLOY = [
     "prepare_data.sh",
+    "prepare_start.sh",
     "deploy_comfyui.sh",
     "wait_ready.sh",
     "models_structure.sh",
@@ -105,7 +106,7 @@ DEPLOY = [
     "wait_ready.sh",
     "verify.sh",
 ]
-USER_SCRIPTS = {"deploy_comfyui.sh", "wait_ready.sh", "models_structure.sh", "manager_settings.sh"}
+USER_SCRIPTS = {"prepare_start.sh", "deploy_comfyui.sh", "wait_ready.sh", "models_structure.sh", "manager_settings.sh"}
 
 
 def sequence(calls):

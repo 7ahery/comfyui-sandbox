@@ -153,7 +153,7 @@ def test_a_failed_build_exits_1_with_the_reason_and_does_not_wait(cli, runner):
 
     assert result.exit_code == 1
     assert "pull access denied" in result.json["message"]
-    assert wslcalls.scripts(runner.calls) == []
+    assert {s.script for s in wslcalls.scripts(runner.calls)} == {"prepare_start.sh"}  # never waited or configured
 
 
 def saved_answers(home, **answers):
@@ -359,7 +359,7 @@ def test_a_step_that_fails_stops_the_recreate_before_anything_after_it(cli, runn
     calls = argvs(runner)
     for argv in later:
         assert not any(call[: len(argv)] == argv for call in calls), argv
-    assert wslcalls.scripts(runner.calls) == []
+    assert {s.script for s in wslcalls.scripts(runner.calls)} == {"prepare_start.sh"}  # never waited or configured
 
 
 @pytest.mark.parametrize("name", ["reinstall", "recreate"])

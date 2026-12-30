@@ -309,7 +309,11 @@ def test_a_container_that_stops_before_it_is_ready_is_reported(cli, runner, wina
     assert result.exit_code == 1
     assert "boom" in result.json["message"]
     assert winapi.opened_urls == []
-    assert [s.script for s in wslcalls.scripts(runner.calls)] == ["verify.sh", "wait_ready.sh"]  # never got to watch
+    assert [s.script for s in wslcalls.scripts(runner.calls)] == [
+        "verify.sh",
+        "prepare_start.sh",
+        "wait_ready.sh",
+    ]  # never got to watch
     assert len(compose_calls(runner, ("stop",))) == 1
 
 
@@ -382,7 +386,7 @@ def test_a_failed_compose_up_stops_and_reports(cli, runner, winapi):
 
     assert result.exit_code == 1
     assert "compose up" in result.json["message"]
-    assert [script.script for script in wslcalls.scripts(runner.calls)] == ["verify.sh"]
+    assert [script.script for script in wslcalls.scripts(runner.calls)] == ["verify.sh", "prepare_start.sh"]
     assert winapi.instances == set()
 
 

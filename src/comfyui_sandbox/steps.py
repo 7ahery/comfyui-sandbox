@@ -18,6 +18,7 @@ from comfyui_sandbox.errors import CliError, NotReady
 from comfyui_sandbox.instance import instance_name
 from comfyui_sandbox.keepalive import Keepalive
 from comfyui_sandbox.output import Outcome, Output, PlannedStep
+from comfyui_sandbox.reach import WSL_RELAY
 from comfyui_sandbox.runner import Completed
 from comfyui_sandbox.wsl import CALL_TIMEOUT, Wsl
 
@@ -193,6 +194,40 @@ def manager_security(wsl: Wsl, out: Output, who: Subject, level: str) -> None:
     )
 
 
+# prepare_start.sh: something else listens on the port.
+PORT_TAKEN = 3
+
+
+def prepare_start(session, who: Subject, *, port: int | None = None) -> None:
+    """Run before every start of the container (`docker compose up`): fails when something else holds its
+    port, and removes a container that lost its network, so compose creates a new one
+    (prepare_start.sh says why). A container that is already up is left alone.
+
+    port: the port it will publish. By default the one in `.env`, or the record's when `.env` has none.
+    """
+    if port is None:
+        from comfyui_sandbox import ports  # ports imports this module
+
+        port = ports.env_port(session, who) or session.installs().require(who.distro).port
+    done = session.wsl().run_script(
+        who.distro, who.linux_user, "prepare_start.sh", {"PORT": str(port)}, on_line=session.out.progress
+    )
+    if done.returncode == PORT_TAKEN:
+        owner = session.deps.winapi.port_owner(port)
+        if owner is None:
+            holder = "another program"
+        elif owner.name.lower() == WSL_RELAY:
+            holder = "another WSL distro"
+        else:
+            holder = f"{owner.name or 'another program'} (PID {owner.pid})"
+        change = command_for("config --port <n>", session, who.distro)
+        raise CliError(
+            f"Port {port} is already used by {holder}, so ComfyUI can't start. "
+            f"Close it, or choose another port with '{change}', then try again."
+        )
+    ensure_ok(done, "Preparing the ComfyUI container")
+
+
 def restart_container(wsl: Wsl, out: Output, who: Subject) -> None:
     ensure_ok(
         wsl.run_command(who.distro, who.linux_user, compose_argv(who, "restart"), on_line=out.progress, timeout=300),
@@ -229,7 +264,7 @@ class Context:
     def start_for_these_steps(self) -> None:
         """Starts ComfyUI (if it's stopped) until the last step has run: the step that calls this says
         so in its title (START_FOR_STEP), so the start isn't announced again here."""
-        self.stack.enter_context(container_up(self.wsl(), self.out, self.install, for_step=True, announce=False))
+        self.stack.enter_context(container_up(self.session, self.install, for_step=True, announce=False))
 
     def run(self, chosen: Sequence[plans.Step]) -> None:
         """Takes the chosen steps (already announced) in order, then closes what they set up."""
@@ -238,7 +273,7 @@ class Context:
 
 
 @contextmanager
-def container_up(wsl: Wsl, out: Output, who: Subject, *, for_step: bool = False, announce: bool = True):
+def container_up(session, who: Subject, *, for_step: bool = False, announce: bool = True):
     """Make sure the container is up while the block runs (ComfyUI is stopped by default).
 
     Yields a dict `{"started_comfyui": bool}`: True when this had to start it, in which case it is
@@ -250,10 +285,12 @@ def container_up(wsl: Wsl, out: Output, who: Subject, *, for_step: bool = False,
     the start as a step (START_FOR_STEP, comfyui_sandbox.plans) has said it already, needed or not,
     so it passes False.
     """
+    wsl, out = session.wsl(), session.out
     state = {"started_comfyui": False}
     if not container_running(wsl, who):
         if announce:
             out.step(START_FOR_STEP.title if for_step else "ComfyUI is stopped: starting it for this command")
+        prepare_start(session, who)
         ensure_ok(
             wsl.run_command(
                 who.distro, who.linux_user, compose_argv(who, "up", "-d"), on_line=out.progress, timeout=300

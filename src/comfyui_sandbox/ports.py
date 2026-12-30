@@ -11,12 +11,12 @@ from __future__ import annotations
 from comfyui_sandbox import envfile, intake, preflight
 from comfyui_sandbox.errors import CliError
 from comfyui_sandbox.state import Install
-from comfyui_sandbox.steps import backup_stamp
+from comfyui_sandbox.steps import Subject, backup_stamp
 
 PORT_FIX = "Free it, or set another with `comfyui-sandbox config --port <n>`"
 
 
-def env_port(session, install: Install) -> int | None:
+def env_port(session, install: Subject) -> int | None:
     """`COMFY_PORT` from the install's `.env`; None when `.env` cannot be read or holds no usable port."""
     try:
         text = envfile.read(session.wsl(), install)

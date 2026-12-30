@@ -105,7 +105,7 @@ def register(app: typer.Typer) -> None:
         via = "cm-cli" if is_git_url(target) else "comfy-cli"
 
         def install_node() -> Outcome:
-            with steps.container_up(wsl, out, install, for_step=True):
+            with steps.container_up(session, install, for_step=True):
                 before = custom_nodes(wsl, install)
                 out.step(f"Installing {target} with {via}")
                 if via == "cm-cli":

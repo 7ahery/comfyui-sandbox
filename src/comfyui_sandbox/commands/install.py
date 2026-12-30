@@ -293,6 +293,7 @@ def deploy(ctx: Context) -> None:
     a = ctx.known_answers
     env_text = envfile.render(a, *steps.linux_ids(ctx.wsl, a))
     env = {"PAYLOAD": payload.build(env_text), "MODELS_DIR": envfile.models_dir(a)}
+    steps.prepare_start(ctx.session, a, port=a.port)
     ensure_ok(
         ctx.wsl.run_script(
             a.distro, a.linux_user, "deploy_comfyui.sh", env, on_line=ctx.out.progress, timeout=LONG_STEP_TIMEOUT

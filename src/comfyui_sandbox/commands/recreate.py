@@ -93,6 +93,7 @@ def _run(context: _Recreate, what: str, argv: list[str], timeout: int = 600) -> 
 
 def _down(context: _Recreate) -> None:
     context.keep_distro_up()  # until the last step: a long build mustn't let the distro idle out
+    steps.prepare_start(context.session, context.install)  # a taken port fails here, before data/ is deleted
     _run(context, "docker compose down", steps.compose_argv(context.install, "down"))
 
 
@@ -113,6 +114,7 @@ def _build(context: _Recreate) -> None:
 
 
 def _up(context: _Recreate) -> None:
+    steps.prepare_start(context.session, context.install)
     _run(context, "docker compose up -d", steps.compose_argv(context.install, "up", "-d"))
 
 
