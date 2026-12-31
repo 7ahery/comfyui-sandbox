@@ -352,7 +352,7 @@ def _sandboxes(report: Report, wsl: Wsl, app_dir: Path) -> None:
             titled = True
         if found.state == "ok":
             report.ok(f"{install.distro}: the container reaches the internet")
-        elif found.state == "none":
+        elif found.state in ("blocked", "offline"):
             report.warn(f"{install.distro} has no internet: {found.reason}. {found.next_step}")
         else:
             report.note(f"{install.distro}: its internet access could not be checked ({found.reason})")

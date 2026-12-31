@@ -205,6 +205,11 @@ is running, do their work, and end with it stopped, also on failure
 `container` (`"stopped"`; `"running"` if the final stop failed, which is exit 1) and `run_window_closed`. Run `start`
 afterwards. `backup` is the exception: it leaves ComfyUI as it found it.
 
+An update that can't reach the network exits 1 and says why, rather than report success for having changed nothing.
+`update comfyui`, `nodes` and `comfy-cli` test the container's internet access first (as `check` does) and don't run
+without it. If the test itself can't run, they warn and go on. `update system` fails when the package lists can't be
+fetched. In `update all`, the target that failed stops the run, as any failure does.
+
 ## The destructive-action gate
 
 It guards `uninstall`, `restore` and `reinstall`, and the `wsl --shutdown` that `install` and `wslconfig apply` run

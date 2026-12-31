@@ -124,7 +124,8 @@ def set_network_rules(wsl: Wsl, out: Output, who: Subject) -> None:
 class Network:
     """What network_check.sh found: whether the running container reaches the internet."""
 
-    state: str  # "ok" | "stopped" (nothing to test) | "none" (no internet) | "unknown" (not checked)
+    # "ok" | "stopped" (nothing to test) | "blocked" (by the shared firewall) | "offline" | "unknown" (not checked)
+    state: str
     reason: str = ""
     next_step: str = ""
 
@@ -143,13 +144,11 @@ def check_network(wsl: Wsl, who: Subject, *, stop: str = f"{PROG} stop", start: 
     lines = [line.strip() for line in (done.out() + "\n" + done.err()).splitlines() if line.strip()]
     said = lines[-1].removeprefix("[error] ").rstrip(".") if lines else f"exit {done.returncode}"
     if done.returncode == NETWORK_BLOCKED:
-        return Network(
-            "none", said, f"Stop ComfyUI and start it again ('{stop}', then '{start}') to put its network rules back."
-        )
+        advice = f"Stop ComfyUI and start it again ('{stop}', then '{start}') to put its network rules back."
+        return Network("blocked", said, advice)
     if done.returncode == NETWORK_OFFLINE:
-        return Network(
-            "none", said, "Check that this PC is online and that no VPN or firewall blocks the sandbox, then try again."
-        )
+        advice = "Check that this PC is online and that no VPN or firewall blocks the sandbox, then try again."
+        return Network("offline", said, advice)
     if done.returncode != 0:
         return Network("unknown", said)
     return Network("stopped" if said.startswith("[info]") else "ok")
