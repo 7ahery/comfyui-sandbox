@@ -119,6 +119,7 @@ def test_the_env_is_written_once_by_the_deploy_script_with_one_backup(cli, runne
     assert [r.script for r in wslcalls.scripts(runner.calls)] == [
         "prepare_start.sh",
         "deploy_comfyui.sh",
+        "network_rules.sh",
         "wait_ready.sh",
     ]
     deploy = wslcalls.script(runner.calls, "deploy_comfyui.sh")
@@ -141,6 +142,7 @@ def test_an_env_that_already_has_every_key_is_not_rewritten(cli, runner):
     assert [r.script for r in wslcalls.scripts(runner.calls)] == [
         "prepare_start.sh",
         "deploy_comfyui.sh",
+        "network_rules.sh",
         "wait_ready.sh",
     ]
     assert wslcalls.script(runner.calls, "deploy_comfyui.sh").env["BACKUP_ENV"] == "no"

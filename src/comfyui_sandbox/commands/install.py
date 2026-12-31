@@ -302,6 +302,7 @@ def deploy(ctx: Context) -> None:
         ),
         "Deploying ComfyUI",
     )
+    steps.set_network_rules(ctx.wsl, ctx.out, a)  # before the first start's downloads get far
 
 
 def wait_first_start(ctx: Context) -> None:

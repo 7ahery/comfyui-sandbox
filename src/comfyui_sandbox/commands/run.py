@@ -146,6 +146,7 @@ class RunWindow:
         done = self._compose("up", "-d", on_line=self.out.progress)
         if done.returncode != 0:
             raise CliError(f"docker compose up -d failed (exit {done.returncode}), the messages above say why.")
+        steps.set_network_rules(self.wsl, self.out, self.install)
         if self.out.shows_comfyui:
             self.log_reader = self.wsl.follow_command(
                 self.install.distro, self.install.linux_user, ["sh", "-c", FOLLOW_LOG], self._comfyui_line

@@ -169,6 +169,30 @@ if [ "$(docker inspect -f '{{.State.Running}}' comfyui 2>/dev/null)" = true ]; t
   else
     warn "CPU-only mode: generation will be slow"
   fi
+  # The sandbox's own firewall rules, which keep its internet access when another distro's Docker
+  # starts (network_rules.sh, which this mirrors). An ACCEPT among them is final, so without the DROPs
+  # it opens more than Docker's own rules do.
+  network=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{println .NetworkID}}{{end}}' comfyui 2>/dev/null)
+  network=${network%%$'\n'*}
+  bridge=$(docker network inspect -f '{{index .Options "com.docker.network.bridge.name"}}' "$network" 2>/dev/null)
+  bridge=${bridge:-br-${network:0:12}}
+  has(){ iptables -w -C DOCKER-USER "$@" -m comment --comment "comfyui-sandbox $SANDBOX" -j "$target" 2>/dev/null; }
+  accepts=0 drops=0
+  if [ -n "$network" ]; then
+    target=ACCEPT
+    if has -o "$bridge" -m conntrack --ctstate RELATED,ESTABLISHED; then accepts=$((accepts + 1)); fi
+    if has -i "$bridge"; then accepts=$((accepts + 1)); fi
+    target=DROP
+    if has '!' -i "$bridge" -o "$bridge"; then drops=$((drops + 1)); fi
+    if has -i "$bridge" -o br-+; then drops=$((drops + 1)); fi
+    if has -i "$bridge" -o docker0; then drops=$((drops + 1)); fi
+  fi
+  again="Stop ComfyUI and start it again ('comfyui-sandbox stop', then 'comfyui-sandbox start')."
+  if [ -z "$network" ]; then warn "the container's network could not be read" "Is the container healthy? See 'comfyui-sandbox logs'."
+  elif [ "$accepts$drops" = 23 ]; then pass "network rules for $bridge are in place"
+  elif [ "$accepts" -gt 0 ] && [ "$drops" -lt 3 ]; then
+    fail "network rules for $bridge accept traffic without their drop rules" "$again"
+  else warn "network rules for $bridge are missing: it can lose internet access when another Docker starts" "$again"; fi
   echo "[INFO] COMFY_ARGS: $(docker exec comfyui printenv COMFY_ARGS 2>/dev/null)"
   code=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:${port:-8188}/")
   if [ "$code" = 200 ]; then pass "ComfyUI answers on 127.0.0.1:${port:-8188} (inside the distro)"

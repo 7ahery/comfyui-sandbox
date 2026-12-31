@@ -45,7 +45,11 @@ def test_rebuild_changes_no_files_and_the_record_stays_as_it_was(cli, runner, ho
     assert cli("rebuild").exit_code == 0
 
     assert path.read_text("utf-8") == before
-    assert [s.script for s in wslcalls.scripts(runner.calls)] == ["prepare_start.sh", "wait_ready.sh"]
+    assert [s.script for s in wslcalls.scripts(runner.calls)] == [
+        "prepare_start.sh",
+        "network_rules.sh",
+        "wait_ready.sh",
+    ]
 
 
 def test_the_distro_is_held_up_during_the_rebuild_and_released_after(cli, runner):

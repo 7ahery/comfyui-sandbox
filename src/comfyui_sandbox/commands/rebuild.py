@@ -30,6 +30,7 @@ def _build(context: Context) -> None:
         ),
         "docker compose up -d --build",
     )
+    steps.set_network_rules(context.wsl(), context.out, install)
 
 
 def _wait(context: Context) -> None:

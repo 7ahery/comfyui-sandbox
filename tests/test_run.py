@@ -312,6 +312,7 @@ def test_a_container_that_stops_before_it_is_ready_is_reported(cli, runner, wina
     assert [s.script for s in wslcalls.scripts(runner.calls)] == [
         "verify.sh",
         "prepare_start.sh",
+        "network_rules.sh",
         "wait_ready.sh",
     ]  # never got to watch
     assert len(compose_calls(runner, ("stop",))) == 1

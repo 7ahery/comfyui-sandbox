@@ -8,6 +8,7 @@ namespaces, and exactly two mounts, the models folder being one of its own.
 import subprocess
 
 import pytest
+from fake_firewall import BRIDGE, NETWORK_ID, own_rules
 
 from comfyui_sandbox.wsl import script_text
 from toolchain import bash
@@ -28,21 +29,45 @@ docker(){
     *NetworkMode*) printf '%s\n' "$FAKE_MODES";;
     *Mounts*) printf '%s\n' "$FAKE_MOUNTS";;
     "exec comfyui printenv COMFY_ARGS") echo --enable-manager;;
+    *"{{range .NetworkSettings.Networks}}"*) printf '%s\n' "$FAKE_NETWORK";;
+    "network inspect"*) echo;;
     *) echo "unexpected docker call: $*" >&2; return 1;;
   esac
 }
 curl(){ echo 200; }
+iptables(){
+  [ "$2 $3" = "-C DOCKER-USER" ] || { echo "unexpected docker call: iptables $*" >&2; return 1; }
+  shift 3
+  local arg line="-A DOCKER-USER" quote=0
+  for arg in "$@"; do
+    [ $quote = 0 ] || arg="\"$arg\""
+    quote=0; [ "$arg" != --comment ] || quote=1
+    line+=" $arg"
+  done
+  grep -qxF -- "$line" <<< "$FAKE_RULES"
+}
 """
 
 
-def container_checks(modes: str = MODES, mounts: str = MOUNTS) -> subprocess.CompletedProcess:
+RULES = own_rules("comfy")
+
+
+def container_checks(modes: str = MODES, mounts: str = MOUNTS, rules: list[str] = RULES) -> subprocess.CompletedProcess:
     script = script_text("verify.sh")
     helpers = script.split('echo "== WSL isolation =="', 1)[0]
     container = 'echo "== ComfyUI container =="' + script.split('echo "== ComfyUI container =="', 1)[1]
     done = subprocess.run(
         [bash(), "-s"],
         input=FAKE_DOCKER + helpers + container,
-        env={"PATH": "/usr/bin:/bin", "GPU_MODE": "cpu", "FAKE_MODES": modes, "FAKE_MOUNTS": mounts},
+        env={
+            "PATH": "/usr/bin:/bin",
+            "GPU_MODE": "cpu",
+            "SANDBOX": "comfy",
+            "FAKE_MODES": modes,
+            "FAKE_MOUNTS": mounts,
+            "FAKE_NETWORK": NETWORK_ID,
+            "FAKE_RULES": "\n".join(rules),
+        },
         capture_output=True,
         text=True,
         timeout=60,
@@ -113,3 +138,27 @@ def test_a_windows_models_mount_or_a_folder_of_its_own_passes(models):
     done = container_checks(mounts=f"/home/comfy/comfyui-docker/data->/workspace\n{models}->/models")
 
     assert done.returncode == 0, done.stdout
+
+
+def test_the_network_rules_of_the_containers_bridge_pass():
+    done = container_checks()
+
+    assert done.returncode == 0, done.stdout
+    assert f"[PASS] network rules for {BRIDGE} are in place" in done.stdout
+
+
+@pytest.mark.parametrize("rules", [[], own_rules("comfy", "br-000000000000"), own_rules("comfy2")])
+def test_missing_network_rules_warn_with_the_way_back(rules):
+    done = container_checks(rules=rules)
+
+    assert done.returncode == 0, done.stdout  # isolation doesn't depend on them
+    assert f"[WARN] network rules for {BRIDGE} are missing" in done.stdout
+    assert "[HINT] Stop ComfyUI and start it again" in done.stdout
+
+
+@pytest.mark.parametrize("dropped", [1, 2, 3])
+def test_an_accept_rule_without_its_drops_fails(dropped):
+    done = container_checks(rules=[rule for i, rule in enumerate(RULES) if i != dropped])
+
+    assert done.returncode == 1, done.stdout
+    assert f"[FAIL] network rules for {BRIDGE} accept traffic without their drop rules" in done.stdout

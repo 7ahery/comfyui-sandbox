@@ -180,6 +180,7 @@ def _reinstall_nodes(context: _Restore) -> None:
 
 def _restart(context: _Restore) -> None:
     _compose(context.session, context.install, "restart")
+    steps.set_network_rules(context.wsl(), context.out, context.install)
 
 
 def _wait_after_restart(context: _Restore) -> None:
