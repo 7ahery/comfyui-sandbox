@@ -16,7 +16,8 @@ docker(){
     *"{{.State.Running}} comfyui") echo "${FAKE_RUNNING:-true}";;
     *"{{range .NetworkSettings.Networks}}"*) [ -z "$FAKE_NETWORK" ] || printf '%s\n' "$FAKE_NETWORK";;
     "network inspect"*) echo "${FAKE_BRIDGE_NAME:-}";;
-    "exec comfyui python -c "*) [ -z "${FAKE_CONNECT_ERROR:-}" ] || { echo "$FAKE_CONNECT_ERROR"; return 1; };;
+    "exec comfyui python -c "*) [ -z "${FAKE_CONNECT_ERROR:-}${FAKE_EXEC_CODE:-}" ] \
+      || { echo "${FAKE_CONNECT_ERROR:-}"; return "${FAKE_EXEC_CODE:-42}"; };;
     *) echo "unexpected docker call: $*" >&2; return 1;;
   esac
 }

@@ -1,7 +1,12 @@
 """network_check.sh: whether the sandbox's container reaches the internet, and why not."""
 
+import sys
+from types import SimpleNamespace
+
 import pytest
 from fake_firewall import BRIDGE, Firewall, own_rules
+
+from comfyui_sandbox.wsl import script_text
 
 
 def check(firewall: Firewall, **fake: str):
@@ -47,3 +52,51 @@ def test_nothing_is_tested_and_no_docker_started_without_a_running_container(tmp
 
     assert done.returncode == 0, done.stdout
     assert done.stdout.startswith("[info] ComfyUI is not running")
+
+
+def test_a_test_cut_off_by_its_time_limit_counts_as_offline(tmp_path):
+    done = check(Firewall(tmp_path, own_rules("comfy")), exec_code="142")  # 128 + SIGALRM
+
+    assert done.returncode == 4, done.stdout
+    assert "no answer within 3 seconds" in done.stdout
+
+
+@pytest.mark.parametrize(
+    ("code", "said"),
+    [
+        ("1", "Error response from daemon: container 3f2a is not running"),
+        ("126", "OCI runtime exec failed: exec failed: unable to start container process"),
+    ],
+)
+def test_a_test_that_never_ran_blames_no_network(tmp_path, code, said):
+    done = check(Firewall(tmp_path, own_rules("comfy")), exec_code=code, connect_error=said)
+
+    assert done.returncode == 1, done.stdout
+    assert done.stdout.strip() == f"[error] the connection test could not run: {said}"
+
+
+@pytest.mark.parametrize(("failure", "code"), [(OSError(101, "Network is unreachable"), 42), (None, None)])
+def test_the_connection_test_has_an_exit_code_of_its_own_for_a_failed_connection(monkeypatch, failure, code):
+    # The Python that runs in the container, with its network and alarm (which Windows lacks) stood in.
+    source = script_text("network_check.sh").split("python -c '", 1)[1].split("' 2>&1", 1)[0]
+
+    def connect(address, timeout):
+        if failure:
+            raise failure
+        return SimpleNamespace(close=lambda: None)
+
+    monkeypatch.setitem(sys.modules, "signal", SimpleNamespace(alarm=lambda seconds: None))
+    monkeypatch.setitem(
+        sys.modules,
+        "socket",
+        SimpleNamespace(
+            AF_INET=2, getaddrinfo=lambda *a: [(0, 0, 0, "", ("192.0.2.1", 443))], create_connection=connect
+        ),
+    )
+    exited = None
+    try:
+        exec(source, {})
+    except SystemExit as exit_:
+        exited = exit_.code
+
+    assert exited == code
