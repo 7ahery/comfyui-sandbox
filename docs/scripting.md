@@ -237,9 +237,9 @@ fails or cannot be verified. Startup warnings do not change `run`/`start` exit c
   its port is taken, ComfyUI stopped on its own, compose failed, or Windows can't reach it; 10 not ready in time;
   130 Ctrl+C. If a run window is already open for the sandbox, it only opens the browser and exits 0. At a terminal
   it shows the TUI's run window instead, with the same exit codes (see "The TUI").
-- When `.env` names a port other than the record's, `run` and `start` first check it against the programs on Windows
-  and the other sandboxes. If it is taken, they ask for another one before anything starts, and exit 9 when they
-  can't ask (see "Answering questions"). A program in WSL is only found by the check below, which never asks.
+- When `.env` names a port other than the record's, `run` and `start` first check it against what listens on Windows
+  and the other sandboxes' ports. If it is taken, they ask for another one before anything starts, and exit 9 when
+  they can't ask (see "Answering questions"). The check below catches what this one can't see, and never asks.
 - A sandbox has at most one run window open. `status`'s `data.run_window` says whether one is, and a window that
   crashed no longer counts.
 - `start` opens a run window (unless one is open) and waits up to about 10 minutes for Windows to reach ComfyUI:
