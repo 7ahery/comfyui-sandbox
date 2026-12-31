@@ -120,6 +120,41 @@ def set_network_rules(wsl: Wsl, out: Output, who: Subject) -> None:
     )
 
 
+@dataclass(frozen=True)
+class Network:
+    """What network_check.sh found: whether the running container reaches the internet."""
+
+    state: str  # "ok" | "stopped" (nothing to test) | "none" (no internet) | "unknown" (not checked)
+    reason: str = ""
+    next_step: str = ""
+
+
+# network_check.sh's exit codes for a container without internet.
+NETWORK_BLOCKED, NETWORK_OFFLINE = 3, 4
+
+
+def check_network(wsl: Wsl, who: Subject, *, stop: str = f"{PROG} stop", start: str = f"{PROG} start") -> Network:
+    """Whether `who`'s running container reaches the internet, why not and what to do about it
+    (network_check.sh, which only reads). `stop` and `start` are the commands the next step names."""
+    try:
+        done = wsl.run_script(who.distro, ROOT, "network_check.sh", timeout=NETWORK_TIMEOUT)
+    except CliError as exc:
+        return Network("unknown", str(exc).rstrip("."))
+    lines = [line.strip() for line in (done.out() + "\n" + done.err()).splitlines() if line.strip()]
+    said = lines[-1].removeprefix("[error] ").rstrip(".") if lines else f"exit {done.returncode}"
+    if done.returncode == NETWORK_BLOCKED:
+        return Network(
+            "none", said, f"Stop ComfyUI and start it again ('{stop}', then '{start}') to put its network rules back."
+        )
+    if done.returncode == NETWORK_OFFLINE:
+        return Network(
+            "none", said, "Check that this PC is online and that no VPN or firewall blocks the sandbox, then try again."
+        )
+    if done.returncode != 0:
+        return Network("unknown", said)
+    return Network("stopped" if said.startswith("[info]") else "ok")
+
+
 def linux_ids(wsl: Wsl, who: Subject) -> tuple[int, int]:
     """The (uid, gid) of the install's Linux user."""
     ids = []

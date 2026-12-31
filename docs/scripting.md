@@ -174,6 +174,11 @@ check. An inactive-handler pass describes the observed state, not future registr
 While ComfyUI runs, `verify` also checks the sandbox's firewall rules in Docker's `DOCKER-USER` chain (see "`run`,
 `start`, `stop` and `open`"). Missing rules are a warning. An accept rule without its drop rules is a failure.
 
+`check` also tests, for each recorded sandbox whose ComfyUI is running, that its container reaches the internet: it
+reads the firewall rules in the distro, and if they let the container through, connects from inside the container to
+pypi.org for at most 3 seconds. A container that can't is a warning in `warnings`, naming the sandbox, the reason and
+the next step. It doesn't change the exit code. A stopped distro is not started for this.
+
 `check`'s `data` (unknown values are `null`):
 
 | Key | Meaning |

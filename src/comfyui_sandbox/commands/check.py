@@ -1,4 +1,5 @@
-"""`comfyui-sandbox check`: is this machine ready? Read-only, writes no transcript.
+"""`comfyui-sandbox check`: is this machine ready, and do the running sandboxes reach the internet?
+Read-only, writes no transcript.
 
 Ports system_check.sh and the suggestions of `wslconfig.sh show`.
 """
@@ -13,11 +14,13 @@ from typing import Any
 
 import typer
 
-from comfyui_sandbox import hostinfo, wslconfig
+from comfyui_sandbox import hostinfo, steps, wslconfig
+from comfyui_sandbox.cli_command import PROG
 from comfyui_sandbox.errors import CliError, ExitCode
 from comfyui_sandbox.hostinfo import HostFacts
 from comfyui_sandbox.output import Outcome, Output
 from comfyui_sandbox.runner import CommandNotFound, CommandTimeout, Runner
+from comfyui_sandbox.state import Installs, StateError
 from comfyui_sandbox.wsl import MIN_KERNEL, MIN_VERSION, Version, Wsl, kernel_warning
 
 UBUNTU = "Ubuntu-26.04"
@@ -319,9 +322,45 @@ def _defaults(report: Report, host: HostFacts, environ) -> None:
         )
 
 
-def inspect(deps, out: Output) -> Report:
+def _sandboxes(report: Report, wsl: Wsl, app_dir: Path) -> None:
+    """Whether the container of each running sandbox reaches the internet. A warning, not a failure:
+    the machine is as ready for an install as before. A stopped distro is left alone, because asking
+    would boot it, and its Docker starting takes the other distros' networks away."""
+    try:
+        installs = Installs.load(app_dir).all()
+    except StateError as exc:
+        report.section("Sandboxes")
+        report.warn(str(exc))
+        return
+    if not installs or not wsl.installed():
+        return
+    try:
+        running = {name.lower() for name in wsl.list_running()}
+    except CommandNotFound, CommandTimeout:
+        return
+    flag = len(installs) > 1
+    titled = False
+    for install in installs:
+        if install.distro.lower() not in running:
+            continue
+        name = f" --distro {install.distro}" if flag else ""
+        found = steps.check_network(wsl, install, stop=f"{PROG} stop{name}", start=f"{PROG} start{name}")
+        if found.state == "stopped":
+            continue
+        if not titled:
+            report.section("Sandboxes")
+            titled = True
+        if found.state == "ok":
+            report.ok(f"{install.distro}: the container reaches the internet")
+        elif found.state == "none":
+            report.warn(f"{install.distro} has no internet: {found.reason}. {found.next_step}")
+        else:
+            report.note(f"{install.distro}: its internet access could not be checked ({found.reason})")
+
+
+def inspect(deps, out: Output, *, sandboxes: bool = False) -> Report:
     """Run every check (read-only). `report.data` is check's JSON `data`; `report.exit_code()`
-    its exit code. `install` reuses it for its defaults."""
+    its exit code. `install` reuses it for its defaults, without the running `sandboxes`."""
     report = Report(out)
     report.section("Host")
     report.data["host"] = {"platform": deps.platform}
@@ -334,6 +373,8 @@ def inspect(deps, out: Output) -> Report:
     _virtualization(report, host)
     _wsl(report, Wsl(deps.runner, deps.environ), deps.home)
     _defaults(report, host, deps.environ)
+    if sandboxes:
+        _sandboxes(report, Wsl(deps.runner, deps.environ), deps.app_dir)
     return report
 
 
@@ -341,14 +382,14 @@ def findings(deps) -> list[Finding]:
     """What `check` finds about this machine, line by line, as data, without printing anything:
     for a front end that shows the check its own way (home's Check this PC). Read-only, like
     `check`; it asks Windows and `wsl.exe`, so it takes a few seconds."""
-    return inspect(deps, Output(io.StringIO(), io.StringIO(), json_mode=False)).findings
+    return inspect(deps, Output(io.StringIO(), io.StringIO(), json_mode=False), sandboxes=True).findings
 
 
 def register(app: typer.Typer) -> None:
     @app.command()
     def check(ctx: typer.Context) -> Outcome:
-        """Report whether this machine is ready (changes nothing)."""
-        report = inspect(ctx.obj.deps, ctx.obj.out)
+        """Report whether this machine is ready, and whether running sandboxes have internet (changes nothing)."""
+        report = inspect(ctx.obj.deps, ctx.obj.out, sandboxes=True)
         code = report.exit_code()
         if code != ExitCode.OK:
             raise CliError(SUMMARY[code], code, data=report.data)
