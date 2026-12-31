@@ -234,14 +234,25 @@ fails or cannot be verified. Startup warnings do not change `run`/`start` exit c
 ([ADR 0010](adr/0010-run-holds-comfyui-in-the-foreground.md))
 
 - `run` blocks while ComfyUI runs, and whatever ends it stops the container. Its exit codes: 0 stopped cleanly; 1
-  ComfyUI stopped on its own, compose failed, or Windows can't reach it; 10 not ready in time; 130 Ctrl+C. If a
-  run window is already open for the sandbox, it only opens the browser and exits 0. At a terminal it shows the
-  TUI's run window instead, with the same exit codes (see "The TUI").
+  its port is taken, ComfyUI stopped on its own, compose failed, or Windows can't reach it; 10 not ready in time;
+  130 Ctrl+C. If a run window is already open for the sandbox, it only opens the browser and exits 0. At a terminal
+  it shows the TUI's run window instead, with the same exit codes (see "The TUI").
+- When `.env` names a port other than the record's, `run` and `start` first check it against what listens on Windows
+  and the other sandboxes' ports. If it is taken, they ask for another one before anything starts, and exit 9 when
+  they can't ask (see "Answering questions"). The check below catches what this one can't see, and never asks.
 - A sandbox has at most one run window open. `status`'s `data.run_window` says whether one is, and a window that
   crashed no longer counts.
 - `start` opens a run window (unless one is open) and waits up to about 10 minutes for Windows to reach ComfyUI:
   exit 10 on timeout, exit 1 when the window closed early.
 - `stop` stops the container, and an open run window closes.
+- Every command that starts the container (`run`, and `backup`, `restore`, `install`, `node install`, `rebuild`,
+  `reinstall` and the `update` targets for their own steps) first checks from inside the distro that nothing else
+  listens on its port. When something does, it exits 1 and says whether it is on Windows (naming the program when
+  Windows tells) or in WSL. `restore` and `reinstall` check before they change `data/`. A program on Windows is only
+  found with WSL's mirrored networking. With the default networking it doesn't stop the container from starting, so
+  these commands go on, and `run` exits 1 when Windows can't reach ComfyUI.
+- The same check replaces a container that lost its network in an earlier failed start. `data/` and the models
+  folder are kept.
 - `open` opens the sandbox's ComfyUI in the browser and starts nothing. When the sandbox's own ComfyUI doesn't
   answer on its port, it opens nothing and exits 1.
 

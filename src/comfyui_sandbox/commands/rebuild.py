@@ -19,6 +19,7 @@ from comfyui_sandbox.steps import LONG_STEP_TIMEOUT, Context, compose_argv, ensu
 def _build(context: Context) -> None:
     context.keep_distro_up()  # until ComfyUI has answered: a long build mustn't let the distro idle out
     install = context.install
+    steps.prepare_start(context.session, install)
     ensure_ok(
         context.wsl().run_command(
             install.distro,

@@ -293,6 +293,9 @@ def deploy(ctx: Context) -> None:
     a = ctx.known_answers
     env_text = envfile.render(a, *steps.linux_ids(ctx.wsl, a))
     env = {"PAYLOAD": payload.build(env_text), "MODELS_DIR": envfile.models_dir(a)}
+    # Not `config --port`: a resume writes `.env` from the saved answers, which only `install --port` changes.
+    change = steps.command_for("install --port <n>", ctx.session, a.distro)
+    steps.prepare_start(ctx.session, a, env_text=env_text, change_port=change)
     ensure_ok(
         ctx.wsl.run_script(
             a.distro, a.linux_user, "deploy_comfyui.sh", env, on_line=ctx.out.progress, timeout=LONG_STEP_TIMEOUT

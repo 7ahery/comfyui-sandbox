@@ -116,7 +116,11 @@ def test_env_keeps_the_users_edits_and_gains_the_keys_it_lacked(cli, runner):
 def test_the_env_is_written_once_by_the_deploy_script_with_one_backup(cli, runner):
     result = cli("update", "setup", "--json")
 
-    assert [r.script for r in wslcalls.scripts(runner.calls)] == ["deploy_comfyui.sh", "wait_ready.sh"]
+    assert [r.script for r in wslcalls.scripts(runner.calls)] == [
+        "prepare_start.sh",
+        "deploy_comfyui.sh",
+        "wait_ready.sh",
+    ]
     deploy = wslcalls.script(runner.calls, "deploy_comfyui.sh")
     assert result.json["data"]["backup"] == f".env.bak-{deploy.env['ENV_BACKUP_STAMP']}"
     assert "BACKUP_ENV" not in deploy.env
@@ -134,7 +138,11 @@ def test_an_env_that_already_has_every_key_is_not_rewritten(cli, runner):
     result = cli("update", "setup", "--json")
 
     assert result.exit_code == 0, result.stderr
-    assert [r.script for r in wslcalls.scripts(runner.calls)] == ["deploy_comfyui.sh", "wait_ready.sh"]
+    assert [r.script for r in wslcalls.scripts(runner.calls)] == [
+        "prepare_start.sh",
+        "deploy_comfyui.sh",
+        "wait_ready.sh",
+    ]
     assert wslcalls.script(runner.calls, "deploy_comfyui.sh").env["BACKUP_ENV"] == "no"
     assert result.json["data"]["backup"] is None
     assert envfile.parse(deployed(runner)[".env"][1].decode())["COMFY_INSTALL_ARGS"] == "--nvidia --version nightly"

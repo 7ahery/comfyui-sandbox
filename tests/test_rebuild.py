@@ -45,7 +45,7 @@ def test_rebuild_changes_no_files_and_the_record_stays_as_it_was(cli, runner, ho
     assert cli("rebuild").exit_code == 0
 
     assert path.read_text("utf-8") == before
-    assert wslcalls.scripts(runner.calls) == [wslcalls.script(runner.calls, "wait_ready.sh")]
+    assert [s.script for s in wslcalls.scripts(runner.calls)] == ["prepare_start.sh", "wait_ready.sh"]
 
 
 def test_the_distro_is_held_up_during_the_rebuild_and_released_after(cli, runner):
@@ -75,7 +75,7 @@ def test_a_failed_build_exits_1_with_the_reason_and_does_not_wait(cli, runner):
 
     assert result.exit_code == 1
     assert "pull access denied" in result.json["message"]
-    assert wslcalls.scripts(runner.calls) == []
+    assert [s.script for s in wslcalls.scripts(runner.calls)] == ["prepare_start.sh"]  # no wait
     assert result.json["log"]
 
 

@@ -102,9 +102,7 @@ def _stopped(context: _Backup) -> bool:
 
 def _start(context: _Backup) -> None:
     # Started for the backup only, and stopped again once its last step has run (also on a failure).
-    context.started = context.stack.enter_context(
-        steps.container_up(context.wsl(), context.out, context.install, announce=False)
-    )
+    context.started = context.stack.enter_context(steps.container_up(context.session, context.install, announce=False))
 
 
 def _wait_started(context: _Backup) -> None:
@@ -155,6 +153,7 @@ class _Restore(steps.Context):
 def _extract(context: _Restore) -> None:
     # ComfyUI is stopped here (`ending_stopped` stopped it), so the files can be replaced.
     install = context.install
+    steps.prepare_start(context.session, install)  # a taken port fails here, before any file is replaced
     done = context.wsl().run_command(
         install.distro,
         install.linux_user,
