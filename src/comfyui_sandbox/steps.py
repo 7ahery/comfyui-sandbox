@@ -200,7 +200,7 @@ PORT_TAKEN_ON_WINDOWS, PORT_TAKEN_IN_WSL = 3, 4
 def prepare_start(session, who: Subject, *, env_text: str | None = None, change_port: str | None = None) -> None:
     """Run before every start of the container (`docker compose up`): fails when something else holds its
     port, and removes a container that lost its network, so compose creates a new one
-    (prepare_start.sh says why). A container that is already up is left alone.
+    (prepare_start.sh says why). A container that is already up on its port is left alone.
 
     The port is the one compose will publish: `.env`'s, or compose's default when `.env` has none, never the
     record's (docs/adr/0005).

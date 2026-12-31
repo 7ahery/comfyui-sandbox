@@ -42,7 +42,7 @@ def free_port():
 
 def prepare(tmp_path: Path, port: int, inspected: str | None, *, in_wsl: bool = False) -> tuple[int, str, list[str]]:
     """(exit code, output, the docker commands that change something). inspected: what `docker inspect`
-    says, as "<running> <number of networks>", or None when there is no container. in_wsl: whether `ss` lists the port's listener."""
+    says, as "<running> <number of networks> <published port>", or None when there is no container. in_wsl: whether `ss` lists the port's listener."""
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
     log = tmp_path / "docker-log"
@@ -61,12 +61,12 @@ def prepare(tmp_path: Path, port: int, inspected: str | None, *, in_wsl: bool = 
     return done.returncode, done.stdout + done.stderr, log.read_text().splitlines()
 
 
-@pytest.mark.parametrize("inspected", [None, "false 1"])
+@pytest.mark.parametrize("inspected", [None, "false 1 8188"])
 def test_a_free_port_and_a_healthy_or_missing_container_change_nothing(tmp_path, free_port, inspected):
     assert prepare(tmp_path, free_port, inspected) == (0, "", [])
 
 
-@pytest.mark.parametrize("inspected", [None, "false 1"])
+@pytest.mark.parametrize("inspected", [None, "false 1 8188"])
 @pytest.mark.parametrize("in_wsl, expected", [(False, ON_WINDOWS), (True, IN_WSL)])
 def test_a_taken_port_is_reported_with_the_side_it_is_on(tmp_path, listener, inspected, in_wsl, expected):
     code, _, changes = prepare(tmp_path, listener, inspected, in_wsl=in_wsl)
@@ -75,10 +75,22 @@ def test_a_taken_port_is_reported_with_the_side_it_is_on(tmp_path, listener, ins
 
 
 def test_a_running_container_holds_its_own_port(tmp_path, listener):
-    assert prepare(tmp_path, listener, "true 1") == (0, "", [])
+    assert prepare(tmp_path, listener, f"true 1 {listener}") == (0, "", [])
 
 
-@pytest.mark.parametrize("inspected", ["false 0", "true 0"])
+def test_a_running_container_about_to_move_to_a_taken_port_is_left_alone(tmp_path, listener):
+    # `.env` names another port than the running container's: compose would replace the container and
+    # then fail to bind the port, which is what loses the network.
+    code, _, changes = prepare(tmp_path, listener, f"true 1 {listener - 1}", in_wsl=True)
+
+    assert (code, changes) == (IN_WSL, [])
+
+
+def test_a_running_container_can_move_to_a_free_port(tmp_path, free_port):
+    assert prepare(tmp_path, free_port, f"true 1 {free_port - 1}") == (0, "", [])
+
+
+@pytest.mark.parametrize("inspected", ["false 0 8188", "true 0 8188"])
 def test_a_container_without_a_network_is_removed(tmp_path, free_port, inspected):
     code, said, changes = prepare(tmp_path, free_port, inspected)
 
