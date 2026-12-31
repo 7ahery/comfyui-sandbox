@@ -141,17 +141,24 @@ def check_network(wsl: Wsl, who: Subject, *, stop: str = f"{PROG} stop", start: 
         done = wsl.run_script(who.distro, ROOT, "network_check.sh", timeout=NETWORK_TIMEOUT)
     except CliError as exc:
         return Network("unknown", str(exc).rstrip("."))
+    # What the script says is on stdout, marked. stderr also carries wsl.exe's own warnings.
+    answers = [line.strip() for line in done.out().splitlines() if line.startswith(("[ok] ", "[info] ", "[error] "))]
+    answer = answers[-1] if answers else ""
     lines = [line.strip() for line in (done.out() + "\n" + done.err()).splitlines() if line.strip()]
-    said = lines[-1].removeprefix("[error] ").rstrip(".") if lines else f"exit {done.returncode}"
+    said = answer or (lines[-1] if lines else f"exit {done.returncode}")
+    said = said.removeprefix("[error] ").rstrip(".")
     if done.returncode == NETWORK_BLOCKED:
         advice = f"Stop ComfyUI and start it again ('{stop}', then '{start}') to put its network rules back."
         return Network("blocked", said, advice)
     if done.returncode == NETWORK_OFFLINE:
         advice = "Check that this PC is online and that no VPN or firewall blocks the sandbox, then try again."
         return Network("offline", said, advice)
-    if done.returncode != 0:
-        return Network("unknown", said)
-    return Network("stopped" if said.startswith("[info]") else "ok")
+    # Exit 0 alone says nothing: only "[ok]" is a test that passed.
+    if done.returncode == 0 and answer.startswith("[ok] "):
+        return Network("ok")
+    if done.returncode == 0 and answer.startswith("[info] "):
+        return Network("stopped", answer.removeprefix("[info] "))
+    return Network("unknown", said)
 
 
 def linux_ids(wsl: Wsl, who: Subject) -> tuple[int, int]:

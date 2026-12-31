@@ -123,7 +123,7 @@ def require_network(context: Context, what: str) -> None:
     """Fail `what` when the (running) container has no internet: comfy-cli and pip can end with exit 0
     then, having changed nothing."""
     found = steps.check_network(context.wsl(), context.install)
-    if found.state == "unknown":
+    if found.state in ("unknown", "stopped"):  # not tested, so say so
         context.out.warn(f"The sandbox's internet access could not be checked ({found.reason}).")
     if found.state not in ("blocked", "offline"):
         return

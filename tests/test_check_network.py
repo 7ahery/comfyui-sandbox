@@ -64,12 +64,38 @@ def test_a_sandbox_with_internet_is_reported_ok(cli, runner, sandbox):
     assert "[ OK ] comfy-docker: the container reaches the internet" in said(result)
 
 
-def test_a_sandbox_whose_comfyui_is_stopped_is_not_mentioned(cli, runner, sandbox):
-    runner.on_script("network_check.sh", stdout="[info] ComfyUI is not running\n")
+NOT_RUNNING = "[info] ComfyUI is not running\n"
+# wsl.exe writes warnings of its own to stderr, around whatever the script says.
+NOISE = "wsl: A localhost proxy configuration was detected but not mirrored into WSL.\n"
+
+
+@pytest.mark.parametrize("stderr", ["", NOISE])
+def test_a_sandbox_whose_comfyui_is_stopped_is_not_mentioned(cli, runner, sandbox, stderr):
+    runner.on_script("network_check.sh", stdout=NOT_RUNNING, stderr=stderr)
 
     result = cli("check")
 
     assert "Sandboxes" not in result.stderr
+    assert "reaches the internet" not in result.stderr
+
+
+@pytest.mark.parametrize("output", ["", "something else\n"])
+def test_nothing_is_said_to_reach_the_internet_without_a_test_that_said_so(cli, runner, sandbox, output):
+    runner.on_script("network_check.sh", stdout=output, stderr=NOISE)
+
+    result = cli("check")
+
+    assert "reaches the internet" not in said(result)
+    assert "comfy-docker: its internet access could not be checked" in said(result)
+
+
+def test_the_reason_is_the_scripts_own_and_not_a_warning_beside_it(cli, runner, sandbox):
+    runner.on_script("network_check.sh", returncode=4, stdout=OFFLINE, stderr=NOISE)
+
+    result = cli("check", "--json")
+
+    [warning] = result.json["data"]["warnings"]
+    assert "Network is unreachable" in warning and "proxy" not in warning
 
 
 @pytest.mark.parametrize("distros", [(), ("Ubuntu",)])

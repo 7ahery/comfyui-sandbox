@@ -67,6 +67,14 @@ def test_a_test_that_cannot_run_warns_and_the_update_goes_on(cli, runner):
     assert "could not be checked" in " ".join(result.stderr.split())
 
 
+def test_an_update_whose_test_found_comfyui_stopped_says_it_was_not_checked(cli, runner):
+    offline(runner, 0, "[info] ComfyUI is not running\n")
+
+    result = cli("update", "comfy-cli")
+
+    assert "could not be checked (ComfyUI is not running)" in " ".join(result.stderr.split())
+
+
 def apt(runner):
     return [c.argv for c in wslcalls.commands(runner.calls) if c.argv[0] == "apt-get"]
 
