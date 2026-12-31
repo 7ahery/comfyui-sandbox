@@ -8,7 +8,7 @@ namespaces, and exactly two mounts, the models folder being one of its own.
 import subprocess
 
 import pytest
-from fake_firewall import BRIDGE, NETWORK_ID, own_rules
+from fake_firewall import BRIDGE, HAS_RULE, NETWORK_ID, own_rules
 
 from comfyui_sandbox.wsl import script_text
 from toolchain import bash
@@ -38,13 +38,7 @@ curl(){ echo 200; }
 iptables(){
   [ "$2 $3" = "-C DOCKER-USER" ] || { echo "unexpected docker call: iptables $*" >&2; return 1; }
   shift 3
-  local arg line="-A DOCKER-USER" quote=0
-  for arg in "$@"; do
-    [ $quote = 0 ] || arg="\"$arg\""
-    quote=0; [ "$arg" != --comment ] || quote=1
-    line+=" $arg"
-  done
-  grep -qxF -- "$line" <<< "$FAKE_RULES"
+  has_rule "$@" <<< "$FAKE_RULES"
 }
 """
 
@@ -58,7 +52,7 @@ def container_checks(modes: str = MODES, mounts: str = MOUNTS, rules: list[str] 
     container = 'echo "== ComfyUI container =="' + script.split('echo "== ComfyUI container =="', 1)[1]
     done = subprocess.run(
         [bash(), "-s"],
-        input=FAKE_DOCKER + helpers + container,
+        input=HAS_RULE + FAKE_DOCKER + helpers + container,
         env={
             "PATH": "/usr/bin:/bin",
             "GPU_MODE": "cpu",

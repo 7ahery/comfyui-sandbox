@@ -14,6 +14,8 @@ if ! systemctl is-active --quiet docker || [ "$(docker inspect -f '{{.State.Runn
 fi
 
 # The firewall first: it costs no traffic and names the cause.
+# network_rules.sh and verify.sh look the bridge up the same way (each script is streamed on its own):
+# change the three together.
 network=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{println .NetworkID}}{{end}}' comfyui 2>/dev/null) || network=""
 network=${network%%$'\n'*}
 if [ -n "$network" ]; then

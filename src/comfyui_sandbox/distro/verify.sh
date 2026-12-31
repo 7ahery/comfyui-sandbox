@@ -172,6 +172,8 @@ if [ "$(docker inspect -f '{{.State.Running}}' comfyui 2>/dev/null)" = true ]; t
   # The sandbox's own firewall rules, which keep its internet access when another distro's Docker
   # starts (network_rules.sh, which this mirrors). An ACCEPT among them is final, so without the DROPs
   # it opens more than Docker's own rules do.
+  # network_rules.sh and network_check.sh look the bridge up the same way (each script is streamed on its
+  # own): change the three together.
   network=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{println .NetworkID}}{{end}}' comfyui 2>/dev/null)
   network=${network%%$'\n'*}
   bridge=$(docker network inspect -f '{{index .Options "com.docker.network.bridge.name"}}' "$network" 2>/dev/null)

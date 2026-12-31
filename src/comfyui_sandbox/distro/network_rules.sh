@@ -9,6 +9,8 @@
 fail() { echo "[error] $*" >&2; exit 1; }
 
 # Looked up every time: compose gives the bridge a new name when it recreates the network.
+# network_check.sh and verify.sh look the bridge up the same way (each script is streamed on its own):
+# change the three together.
 network=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{println .NetworkID}}{{end}}' comfyui) \
   || fail "the container's network could not be read"
 network=${network%%$'\n'*}

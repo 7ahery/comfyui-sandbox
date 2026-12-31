@@ -10,6 +10,20 @@ from toolchain import bash
 NETWORK_ID = "8734b2856069aaaaaaaaaaaaaaaaaaaa"
 BRIDGE = "br-8734b2856069"
 
+# `iptables -C DOCKER-USER <args>`: is this rule among those on stdin? The comment is quoted as `-S` prints it.
+# Shared with the verify.sh tests.
+HAS_RULE = r"""
+has_rule(){
+  local arg line="-A DOCKER-USER" quote=0
+  for arg in "$@"; do
+    [ $quote = 0 ] || arg="\"$arg\""
+    quote=0; [ "$arg" != --comment ] || quote=1
+    line+=" $arg"
+  done
+  grep -qxF -- "$line"
+}
+"""
+
 FAKES = r"""
 docker(){
   case "$*" in
@@ -29,14 +43,6 @@ iptables(){
     "-S DOCKER-FORWARD") printf '%s\n' "-N DOCKER-FORWARD" "${FAKE_DOCKER_FORWARD:-}";;
     "-S DOCKER-USER") [ -e "$CHAIN" ] || { echo "iptables: No chain/target/match by that name." >&2; return 1; }
       echo "-N DOCKER-USER"; cat "$CHAIN";;
-    "-C DOCKER-USER "*) shift 2
-      local arg line="-A DOCKER-USER" quote=0
-      for arg in "$@"; do
-        [ $quote = 0 ] || arg="\"$arg\""
-        quote=0; [ "$arg" != --comment ] || quote=1
-        line+=" $arg"
-      done
-      grep -qxF -- "$line" "$CHAIN";;
     *) echo "unexpected iptables call: $*" >&2; return 1;;
   esac
 }
