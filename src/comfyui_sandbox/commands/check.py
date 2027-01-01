@@ -332,15 +332,23 @@ def _sandboxes(report: Report, wsl: Wsl, app_dir: Path) -> None:
         report.section("Sandboxes")
         report.warn(str(exc))
         return
-    if not installs or not wsl.installed():
+    except OSError as exc:
+        report.section("Sandboxes")
+        report.warn(
+            f"The list of sandboxes could not be opened ({exc}). Close any program that has the file open and check "
+            f"that you may read it, then run '{PROG} check' again."
+        )
         return
-    try:
-        running = {name.lower() for name in wsl.list_running()}
-    except CommandNotFound, CommandTimeout:
+    if not installs or not wsl.installed():
         return
     flag = len(installs) > 1
     titled = False
     for install in installs:
+        # Asked again for each: one that stopped during an earlier test would be booted by its own.
+        try:
+            running = {name.lower() for name in wsl.list_running()}
+        except CommandNotFound, CommandTimeout:
+            return
         if install.distro.lower() not in running:
             continue
         name = f" --distro {install.distro}" if flag else ""

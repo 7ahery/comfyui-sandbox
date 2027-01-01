@@ -36,6 +36,7 @@ def test_a_bridge_the_shared_firewall_accepts_nowhere_is_blocked(tmp_path, docke
     [
         (own_rules("comfy"), {}),  # the sandbox's own rules accept it
         ([], {"docker_forward": f"-A DOCKER-FORWARD -i {BRIDGE} -j ACCEPT"}),  # Docker's own do
+        ([], {"docker_forward": f"-A DOCKER-FORWARD -i {BRIDGE} ! -o {BRIDGE} -j ACCEPT"}),  # an older Docker's
         ([], {"policy": "ACCEPT"}),  # nothing is dropped
     ],
 )
@@ -54,6 +55,22 @@ def test_nothing_is_tested_and_no_docker_started_without_a_running_container(tmp
 
     assert done.returncode == 0, done.stdout
     assert done.stdout.startswith("[info] ComfyUI is not running")
+
+
+def test_a_container_that_does_not_exist_is_not_running(tmp_path):
+    done = check(Firewall(tmp_path), inspect_error="Error: No such object: comfyui")
+
+    assert done.returncode == 0, done.stdout
+    assert done.stdout.startswith("[info] ComfyUI is not running")
+
+
+def test_a_container_that_cannot_be_read_is_not_called_stopped(tmp_path):
+    done = check(Firewall(tmp_path), inspect_error="permission denied while trying to connect to the Docker API")
+
+    assert done.returncode == 1, done.stdout
+    assert done.stdout.strip() == (
+        "[error] the container could not be read: permission denied while trying to connect to the Docker API"
+    )
 
 
 def test_a_test_cut_off_by_its_time_limit_counts_as_offline(tmp_path):

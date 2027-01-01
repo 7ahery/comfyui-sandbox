@@ -3,15 +3,20 @@
 #   0  "[ok]" it does, or "[info]" ComfyUI is not running, so there is nothing to test
 #   3  the shared firewall drops it (another distro's Docker left this network out, see network_rules.sh)
 #   4  it can't connect for another reason
-#   1  the test could not run (Docker refused it), which says nothing about the network
+#   1  the test could not run (Docker refused it, or can't read the container), which says nothing about the network
 # A test from the distro would prove nothing: it keeps its internet while its container has none.
 fail() { local code=$1; shift; echo "[error] $*"; exit "$code"; }
 
 # Asking a stopped Docker anything would start it (socket activation), which takes other distros'
 # networks away.
-if ! systemctl is-active --quiet docker || [ "$(docker inspect -f '{{.State.Running}}' comfyui 2>/dev/null)" != true ]; then
-  echo "[info] ComfyUI is not running"; exit 0
+stopped() { echo "[info] ComfyUI is not running"; exit 0; }
+systemctl is-active --quiet docker || stopped
+if ! running=$(docker inspect -f '{{.State.Running}}' comfyui 2>&1); then
+  # No container is one that isn't running. Any other failure says nothing about it.
+  case "$running" in *[Nn]"o such "*) stopped;; esac
+  fail 1 "the container could not be read: ${running##*$'\n'}"
 fi
+grep -qx true <<< "$running" || stopped
 
 # The firewall first: it costs no traffic and names the cause.
 # network_rules.sh and verify.sh look the bridge up the same way (each script is streamed on its own):
@@ -23,8 +28,9 @@ if [ -n "$network" ]; then
   bridge=${bridge:-br-${network:0:12}}
   policy=$(iptables -w -S FORWARD 2>/dev/null) || policy=""
   accepted=$({ iptables -w -S DOCKER-FORWARD; iptables -w -S DOCKER-USER; } 2>/dev/null) || true
-  # Accepts everything from the bridge: -i <bridge>, perhaps a comment, then ACCEPT.
-  everything="^-A DOCKER-(FORWARD|USER) -i $bridge (-m comment --comment \"[^\"]*\" )?-j ACCEPT\$"
+  # Accepts everything from the bridge: -i <bridge>, perhaps "to anywhere but itself" (an older Docker's
+  # rule) and a comment, then ACCEPT.
+  everything="^-A DOCKER-(FORWARD|USER) -i $bridge (! -o $bridge )?(-m comment --comment \"[^\"]*\" )?-j ACCEPT\$"
   if grep -qx -- '-P FORWARD DROP' <<< "$policy" && ! grep -qE -- "$everything" <<< "$accepted"; then
     fail 3 "another distro's Docker dropped the container's network from the firewall they share"
   fi

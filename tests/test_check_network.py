@@ -1,5 +1,8 @@
 """`comfyui-sandbox check` says when a running sandbox's container has no internet."""
 
+import json
+from pathlib import Path
+
 import pytest
 from test_check import Machine
 from test_verify import own
@@ -108,6 +111,25 @@ def test_a_stopped_distro_is_never_woken_and_other_distros_never_touched(cli, ru
     assert checked(runner) == []
 
 
+def test_a_sandbox_that_stops_during_the_check_is_not_woken(cli, runner, sandbox, home):
+    file = home / ".comfyui-sandbox" / "installs.json"
+    record = json.loads(file.read_text("utf-8"))
+    [first] = record["installs"]
+    record["installs"].append({**first, "distro": "comfy2", "port": 8189})
+    file.write_text(json.dumps(record), "utf-8")
+    running(runner, "comfy-docker", "comfy2")
+    # comfy2 stops while the first sandbox is tested.
+    runner.on_script(
+        "network_check.sh",
+        stdout="[ok] the container reaches the internet\n",
+        then=lambda: running(runner, "comfy-docker"),
+    )
+
+    cli("check")
+
+    assert [run.distro for run in checked(runner)] == ["comfy-docker"]
+
+
 def test_a_check_that_fails_to_run_is_noted_and_blames_no_network(cli, runner, sandbox):
     runner.on_script("network_check.sh", returncode=1, stderr="bash: something broke\n")
 
@@ -125,6 +147,26 @@ def test_an_unreadable_installs_file_does_not_fail_the_check(cli, runner, sandbo
 
     assert result.exit_code == 0, result.stderr
     assert any("installs.json" in w for w in result.json["data"]["warnings"])
+
+
+def test_an_installs_file_that_cannot_be_opened_keeps_the_rest_of_the_report(cli, runner, sandbox, monkeypatch):
+    read_text = Path.read_text
+
+    def refused(path, *args, **kwargs):
+        if path.name == "installs.json":
+            raise PermissionError(13, "Permission denied", str(path))
+        return read_text(path, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "read_text", refused)
+
+    result = cli("check", "--json")
+
+    assert result.exit_code == 0, result.stderr
+    [warning] = result.json["data"]["warnings"]
+    assert (
+        "installs.json" in warning and "Permission denied" in warning and "run 'comfyui-sandbox check' again" in warning
+    )
+    assert result.json["data"]["drives"]
 
 
 def test_home_check_this_pc_shows_it_too(runner, winapi, environ, home, sandbox):
