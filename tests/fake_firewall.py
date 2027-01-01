@@ -27,7 +27,8 @@ has_rule(){
 FAKES = r"""
 docker(){
   case "$*" in
-    *"{{.State.Running}} comfyui") echo "${FAKE_RUNNING:-true}";;
+    *"{{.State.Running}} comfyui") [ -z "${FAKE_INSPECT_ERROR:-}" ] || { echo "$FAKE_INSPECT_ERROR" >&2; return 1; }
+      echo "${FAKE_RUNNING:-true}";;
     *"{{range .NetworkSettings.Networks}}"*) [ -z "$FAKE_NETWORK" ] || printf '%s\n' "$FAKE_NETWORK";;
     "network inspect"*) echo "${FAKE_BRIDGE_NAME:-}";;
     "exec comfyui python -c "*) [ -z "${FAKE_CONNECT_ERROR:-}${FAKE_EXEC_CODE:-}" ] \
@@ -49,11 +50,16 @@ iptables(){
 iptables-restore(){
   [ "$*" = "-w --noflush" ] || { echo "unexpected iptables-restore call: $*" >&2; return 1; }
   [ "${FAKE_RESTORE_FAILS:-}" != 1 ] || { echo "iptables-restore: line 2 failed" >&2; return 1; }
-  local line rules=() i
+  local line rules=() i table="" committed=""
   mapfile -t rules < "$CHAIN"
   while IFS= read -r line; do
+    case "$table$line" in
+      "*filter") table="filter: "; continue;;
+      "filter: COMMIT") committed=1; table=""; continue;;
+      "filter: "*) ;;
+      *) echo "iptables-restore: no table for: $line" >&2; return 1;;
+    esac
     case "$line" in
-      "*filter"|COMMIT) ;;
       "-D DOCKER-USER "*)
         for i in "${!rules[@]}"; do
           [ "${rules[$i]}" = "-A ${line#-D }" ] && { unset "rules[$i]"; rules=("${rules[@]}"); continue 2; }
@@ -64,6 +70,8 @@ iptables-restore(){
       *) echo "iptables-restore: unexpected line: $line" >&2; return 1;;
     esac
   done
+  # Nothing changes without the COMMIT: the rules go in together or not at all.
+  [ -n "$committed" ] || { echo "iptables-restore: COMMIT expected" >&2; return 1; }
   : > "$CHAIN"
   [ ${#rules[@]} -eq 0 ] || printf '%s\n' "${rules[@]}" > "$CHAIN"
 }
