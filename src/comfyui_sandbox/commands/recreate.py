@@ -116,6 +116,7 @@ def _build(context: _Recreate) -> None:
 def _up(context: _Recreate) -> None:
     steps.prepare_start(context.session, context.install)
     _run(context, "docker compose up -d", steps.compose_argv(context.install, "up", "-d"))
+    steps.set_network_rules(context.wsl(), context.out, context.install)
 
 
 def _first_start(context: _Recreate) -> None:

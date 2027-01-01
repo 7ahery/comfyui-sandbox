@@ -77,7 +77,12 @@ def test_a_pass_reports_every_check_in_human_and_json_output(cli, runner, home):
     assert result.exit_code == 0, result.stderr
     run = wslcalls.script(runner.calls, "verify.sh")
     assert (run.distro, run.user) == ("comfy-docker", "root")
-    assert run.env == {"GPU_MODE": "nvidia", "MODELS_DIR": "/home/comfy/models", "ISOLATION_ONLY": "0"}
+    assert run.env == {
+        "GPU_MODE": "nvidia",
+        "MODELS_DIR": "/home/comfy/models",
+        "SANDBOX": "comfy-docker",
+        "ISOLATION_ONLY": "0",
+    }
     data = result.json["data"]
     assert data["distro"] == "comfy-docker"
     assert data["counts"] == {"pass": 5, "warn": 1, "fail": 0}

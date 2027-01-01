@@ -32,7 +32,7 @@
     "",
     "",
     "",
-    "  ↑↓  move    enter  choose    esc  back    ctrl+c  quit                          GPU <bar:10> <pct>   VRAM 10.0/24 GB"
+    "  ↑↓  move    enter  choose    esc  back    ctrl+c  quit                          GPU <bar:10> <pct>   VRAM <gb>/24 GB"
    ]
   ],
   [
@@ -67,7 +67,7 @@
     "",
     "",
     "",
-    "  ↑↓  move    enter  choose    esc  back    ctrl+c  quit                          GPU <bar:10> <pct>   VRAM 10.0/24 GB"
+    "  ↑↓  move    enter  choose    esc  back    ctrl+c  quit                          GPU <bar:10> <pct>   VRAM <gb>/24 GB"
    ]
   ],
   [
@@ -102,7 +102,7 @@
     "",
     "",
     "",
-    "  enter  accept    esc  cancel                                                    GPU <bar:10> <pct>   VRAM 10.0/24 GB"
+    "  enter  accept    esc  cancel                                                    GPU <bar:10> <pct>   VRAM <gb>/24 GB"
    ]
   ],
   [
@@ -137,7 +137,7 @@
     "",
     "",
     "",
-    "  ←→  switch    y n     enter  choose    esc  cancel                              GPU <bar:10> <pct>   VRAM 10.0/24 GB"
+    "  ←→  switch    y n     enter  choose    esc  cancel                              GPU <bar:10> <pct>   VRAM <gb>/24 GB"
    ]
   ],
   [
@@ -172,7 +172,7 @@
     "",
     "    ↵ Press any key to go back",
     "",
-    "  l  full log    any key  back                                                    GPU <bar:10> <pct>   VRAM 10.0/24 GB"
+    "  l  full log    any key  back                                                    GPU <bar:10> <pct>   VRAM <gb>/24 GB"
    ]
   ],
   [
@@ -207,7 +207,7 @@
     "",
     "",
     "",
-    "  ↑↓  move    pgup pgdn  page    enter  open    ctrl+c  quit                      GPU <bar:10> <pct>   VRAM 10.0/24 GB"
+    "  ↑↓  move    pgup pgdn  page    enter  open    ctrl+c  quit                      GPU <bar:10> <pct>   VRAM <gb>/24 GB"
    ]
   ],
   [
@@ -242,7 +242,7 @@
     "",
     "",
     "",
-    "  ↑↓  move    pgup pgdn  page    enter  open    ctrl+c  quit                      GPU <bar:10> <pct>   VRAM 10.0/24 GB"
+    "  ↑↓  move    pgup pgdn  page    enter  open    ctrl+c  quit                      GPU <bar:10> <pct>   VRAM <gb>/24 GB"
    ]
   ]
  ],

@@ -171,6 +171,14 @@ produces a failed check for unverified runtime isolation and exit 1. `install` f
 step for the same reason. No handler is modified, and no Windows drive is mounted to perform this
 check. An inactive-handler pass describes the observed state, not future registrations by WSL.
 
+While ComfyUI runs, `verify` also checks the sandbox's firewall rules in Docker's `DOCKER-USER` chain (see "`run`,
+`start`, `stop` and `open`"). Missing rules are a warning. An accept rule without its drop rules is a failure.
+
+`check` also tests, for each recorded sandbox whose ComfyUI is running, that its container reaches the internet: it
+reads the firewall rules in the distro, and if they let the container through, connects from inside the container to
+pypi.org for at most 3 seconds. A container that can't is a warning in `warnings`, naming the sandbox, the reason and
+the next step. It doesn't change the exit code. A stopped distro is not started for this.
+
 `check`'s `data` (unknown values are `null`):
 
 | Key | Meaning |
@@ -196,6 +204,11 @@ is running, do their work, and end with it stopped, also on failure
 ([ADR 0015](adr/0015-commands-that-change-the-sandbox-end-stopped.md)). Their `data`, and a failure's `data`, carry
 `container` (`"stopped"`; `"running"` if the final stop failed, which is exit 1) and `run_window_closed`. Run `start`
 afterwards. `backup` is the exception: it leaves ComfyUI as it found it.
+
+An update that can't reach the network exits 1 and says why, rather than report success for having changed nothing.
+`update comfyui`, `nodes` and `comfy-cli` test the container's internet access first (as `check` does) and don't run
+without it. If the test itself can't run, they warn and go on. `update system` fails when the package lists can't be
+fetched. In `update all`, the target that failed stops the run, as any failure does.
 
 ## The destructive-action gate
 
@@ -253,6 +266,10 @@ fails or cannot be verified. Startup warnings do not change `run`/`start` exit c
   these commands go on, and `run` exits 1 when Windows can't reach ComfyUI.
 - The same check replaces a container that lost its network in an earlier failed start. `data/` and the models
   folder are kept.
+- Every start of the container (by `run`, `start`, or a command that starts it for a step) puts the sandbox's own
+  firewall rules in place, as root in its distro, so another distro's Docker can't take its internet access
+  ([ADR 0012](adr/0012-safety-rules-are-enforced-in-code.md)). When they can't be set, a warning says why on stderr
+  and in the transcript, and the command goes on: exit codes and `data` don't change.
 - `open` opens the sandbox's ComfyUI in the browser and starts nothing. When the sandbox's own ComfyUI doesn't
   answer on its port, it opens nothing and exits 1.
 

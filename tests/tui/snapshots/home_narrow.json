@@ -26,7 +26,7 @@
     "      ◎ Check this PC",
     "      × Quit",
     "",
-    "  ↑↓  move    pgup pgdn  page    enter  open    ctrl+c  quit    VRAM 10.0/24 GB"
+    "  ↑↓  move    pgup pgdn  page    enter  open    ctrl+c  quit    VRAM <gb>/24 GB"
    ]
   ],
   [
@@ -55,7 +55,7 @@
     "",
     "",
     "",
-    "  ↑↓  move    enter  choose    esc  back    ctrl+c  quit        VRAM 10.0/24 GB"
+    "  ↑↓  move    enter  choose    esc  back    ctrl+c  quit        VRAM <gb>/24 GB"
    ]
   ],
   [
@@ -84,7 +84,7 @@
     "",
     "  ◆ Back up flux-dev-experiments-2026-autumn now?    ✓ Yes    ✗ No",
     "",
-    "  ←→  switch    y n     enter  choose    esc  cancel            VRAM 10.0/24 GB"
+    "  ←→  switch    y n     enter  choose    esc  cancel            VRAM <gb>/24 GB"
    ]
   ],
   [
@@ -113,7 +113,7 @@
     "",
     "    ↵ Press any key to go back",
     "",
-    "  l  full log    any key  back            GPU <bar:10> <pct>   VRAM 10.0/24 GB"
+    "  l  full log    any key  back            GPU <bar:10> <pct>   VRAM <gb>/24 GB"
    ]
   ]
  ],

@@ -19,7 +19,7 @@ from comfyui_sandbox.instance import instance_name
 from comfyui_sandbox.keepalive import Keepalive
 from comfyui_sandbox.output import Outcome, Output, PlannedStep
 from comfyui_sandbox.runner import Completed
-from comfyui_sandbox.wsl import CALL_TIMEOUT, Wsl
+from comfyui_sandbox.wsl import CALL_TIMEOUT, ROOT, Wsl
 
 
 class Subject(Protocol):
@@ -33,6 +33,8 @@ class Subject(Protocol):
 LONG_STEP_TIMEOUT = 3600
 # `docker compose stop`: ComfyUI gets its grace period to shut down.
 STOP_TIMEOUT = 120
+# A few Docker and iptables calls: enough for a busy distro, short enough that a hung Docker doesn't hold a start up.
+NETWORK_TIMEOUT = 30
 
 # The steps these helpers say themselves, as a step table plans them (comfyui_sandbox.plans), with
 # their expected seconds: `ending_stopped`'s stop first, and `container_up`'s start for one step.
@@ -94,6 +96,69 @@ def container_running(wsl: Wsl, who: Subject, *, timeout: float | None = CALL_TI
         who.distro, who.linux_user, compose_argv(who, "ps", "--status", "running", "--quiet"), timeout=timeout
     )
     return up.returncode == 0 and bool(up.out().strip())
+
+
+def set_network_rules(wsl: Wsl, out: Output, who: Subject) -> None:
+    """Put the sandbox's own firewall rules in place (network_rules.sh). Call it after every start of the
+    container, wherever it happens: all distros share one firewall, and another distro's Docker may have
+    taken this sandbox's network away since the last start (docs/adr/0012).
+
+    A failure only warns: isolation doesn't depend on these rules, so the start goes on.
+    """
+    try:
+        done = wsl.run_script(who.distro, ROOT, "network_rules.sh", {"SANDBOX": who.distro}, timeout=NETWORK_TIMEOUT)
+    except CliError as exc:
+        reason = str(exc)
+    else:
+        if done.returncode == 0:
+            return
+        lines = [line for line in (done.out() + "\n" + done.err()).splitlines() if line.strip()]
+        reason = lines[-1].strip().removeprefix("[error] ") if lines else f"exit {done.returncode}"
+    out.warn(
+        f"The sandbox's network rules could not be set ({reason.rstrip('.')}). ComfyUI may have no internet "
+        "while another sandbox or another distro's Docker runs. Stop ComfyUI and start it again to retry."
+    )
+
+
+@dataclass(frozen=True)
+class Network:
+    """What network_check.sh found: whether the running container reaches the internet."""
+
+    # "ok" | "stopped" (nothing to test) | "blocked" (by the shared firewall) | "offline" | "unknown" (not checked)
+    state: str
+    reason: str = ""
+    next_step: str = ""
+
+
+# network_check.sh's exit codes for a container without internet.
+NETWORK_BLOCKED, NETWORK_OFFLINE = 3, 4
+
+
+def check_network(wsl: Wsl, who: Subject, *, stop: str = f"{PROG} stop", start: str = f"{PROG} start") -> Network:
+    """Whether `who`'s running container reaches the internet, why not and what to do about it
+    (network_check.sh, which only reads). `stop` and `start` are the commands the next step names."""
+    try:
+        done = wsl.run_script(who.distro, ROOT, "network_check.sh", timeout=NETWORK_TIMEOUT)
+    except CliError as exc:
+        return Network("unknown", str(exc).rstrip("."))
+    # What the script says is on stdout, marked. stderr also carries wsl.exe's own warnings.
+    answers = [line.strip() for line in done.out().splitlines() if line.startswith(("[ok] ", "[info] ", "[error] "))]
+    answer = answers[-1] if answers else ""
+    lines = [line.strip() for line in (done.out() + "\n" + done.err()).splitlines() if line.strip()]
+    said = answer or (lines[-1] if lines else f"exit {done.returncode}")
+    said = said.removeprefix("[error] ").rstrip(".")
+    if done.returncode == NETWORK_BLOCKED:
+        advice = f"Stop ComfyUI and start it again ('{stop}', then '{start}') to put its network rules back."
+        return Network("blocked", said, advice)
+    if done.returncode == NETWORK_OFFLINE:
+        advice = "Check that this PC is online and that no VPN or firewall blocks the sandbox, then try again."
+        return Network("offline", said, advice)
+    # Exit 0 alone says nothing: only "[ok]" is a test that passed.
+    if done.returncode == 0 and answer.startswith("[ok] "):
+        return Network("ok")
+    if done.returncode == 0 and answer.startswith("[info] "):
+        return Network("stopped", answer.removeprefix("[info] "))
+    return Network("unknown", said)
 
 
 def linux_ids(wsl: Wsl, who: Subject) -> tuple[int, int]:
@@ -233,6 +298,7 @@ def restart_container(wsl: Wsl, out: Output, who: Subject) -> None:
         wsl.run_command(who.distro, who.linux_user, compose_argv(who, "restart"), on_line=out.progress, timeout=300),
         "Restarting ComfyUI",
     )
+    set_network_rules(wsl, out, who)
 
 
 @dataclass
@@ -299,6 +365,8 @@ def container_up(session, who: Subject, *, for_step: bool = False, announce: boo
         )
         state["started_comfyui"] = True
     try:
+        if state["started_comfyui"]:
+            set_network_rules(wsl, out, who)  # in the try: a cancel meanwhile still stops ComfyUI
         yield state
     finally:
         if state["started_comfyui"]:

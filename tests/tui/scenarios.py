@@ -78,6 +78,7 @@ def normalize(s: str) -> str:
     s = re.sub(r"\d{8}-\d{6}", "<stamp>", s)
     s = re.sub(r"\b\d+m \d{2}s\b|\b\d+(?:\.\d)?s\b", "<t>", s)
     s = re.sub(r"(GPU [━╸]*) +\d+%", r"\1 <pct>", s)
+    s = re.sub(r"(VRAM) +[\d.]+/", r"\1 <gb>/", s)  # like the GPU's: it depends on how many readings there were
     s = re.sub(r"[━╸]+ <t>", "<bar> <t>", s)  # a draining "press again" bar
     s = re.sub(r"[━╸]{5,}", lambda m: f"<bar:{len(m.group())}>", s)  # how far a bar is filled
     s = re.sub(r"(?m)^[ #]*#{3,}[ #]*$", "<banner>", s)  # the run window's logo, resolving or glitching

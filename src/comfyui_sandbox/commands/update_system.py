@@ -19,6 +19,7 @@ from comfyui_sandbox.commands.update_support import (
     run_ending_stopped,
     unknown,
 )
+from comfyui_sandbox.errors import CliError
 from comfyui_sandbox.output import Outcome
 from comfyui_sandbox.steps import LONG_STEP_TIMEOUT, ensure_ok
 from comfyui_sandbox.wsl import ROOT
@@ -52,22 +53,28 @@ def pending(session, install) -> Pending:
     )
 
 
+# Without this, `apt-get update` exits 0 when it can't fetch, and the upgrade then finds nothing to do.
+APT_UPDATE = ["apt-get", "update", "-o", "APT::Update::Error-Mode=any"]
 APT = ["apt-get", "-y", "-o", "Dpkg::Options::=--force-confdef", "-o", "Dpkg::Options::=--force-confold"]
 
 
 def _refresh(context: Context) -> None:
     context.keep_distro_up()  # until Docker has restarted
-    ensure_ok(
-        context.wsl().run_command(
-            context.install.distro,
-            ROOT,
-            ["apt-get", "update"],
-            APT_ENV,
-            on_line=context.out.progress,
-            timeout=LONG_STEP_TIMEOUT,
-        ),
-        "apt-get update",
+    done = context.wsl().run_command(
+        context.install.distro,
+        ROOT,
+        APT_UPDATE,
+        APT_ENV,
+        on_line=context.out.progress,
+        timeout=LONG_STEP_TIMEOUT,
     )
+    unfetched = [line for line in (done.out() + "\n" + done.err()).splitlines() if "Failed to fetch" in line]
+    if done.returncode != 0 and unfetched:
+        raise CliError(
+            f"apt-get update could not reach its package servers, so nothing was upgraded ({unfetched[-1].strip()}). "
+            "Check that this PC is online, then run the update again."
+        )
+    ensure_ok(done, "apt-get update")
 
 
 def _upgrade(context: Context) -> None:

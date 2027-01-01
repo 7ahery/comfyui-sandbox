@@ -18,6 +18,7 @@ from typing import Any
 
 from comfyui_sandbox import plans, steps
 from comfyui_sandbox.container import comfy_command, run_in_container
+from comfyui_sandbox.errors import CliError
 from comfyui_sandbox.output import Outcome, PlannedStep
 from comfyui_sandbox.steps import LONG_STEP_TIMEOUT, START_FOR_STEP, Context, ensure_ok
 
@@ -118,12 +119,30 @@ def _wait(context: Context) -> None:
     steps.wait_after_restart(context.wsl(), context.out, context.install)
 
 
+def require_network(context: Context, what: str) -> None:
+    """Fail `what` when the (running) container has no internet: comfy-cli and pip can end with exit 0
+    then, having changed nothing."""
+    found = steps.check_network(context.wsl(), context.install)
+    if found.state in ("unknown", "stopped"):  # not tested, so say so
+        context.out.warn(f"The sandbox's internet access could not be checked ({found.reason}).")
+    if found.state not in ("blocked", "offline"):
+        return
+    # The command ends with ComfyUI stopped, so "stop it and start it again" would be no advice.
+    blocked = "Run the update again, each start puts its network rules back."
+    raise CliError(
+        f"{what} was not run: the sandbox has no internet ({found.reason}). "
+        f"{blocked if found.state == 'blocked' else found.next_step}"
+    )
+
+
 def in_container(what: str, seconds: float, args: Sequence[str]) -> list[plans.Step[Context]]:
     """The step table of a target that runs `comfy --skip-prompt <args>` in the container (`what`, taking
-    about `seconds`): ComfyUI started for these steps (it's stopped when they end), the update, then
+    about `seconds`): ComfyUI started for these steps (it's stopped when they end), the update (only
+    if the container reaches the internet), then
     `docker compose restart` and the wait until ComfyUI answers."""
 
     def update(context: Context) -> None:
+        require_network(context, what)
         ensure_ok(
             run_in_container(
                 context.wsl(),

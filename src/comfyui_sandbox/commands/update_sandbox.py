@@ -100,6 +100,7 @@ def _redeploy(context: _Context) -> None:
         ),
         "Deploying ComfyUI",
     )
+    steps.set_network_rules(context.wsl(), context.out, install)  # the deploy started the container
     # Recorded as soon as the files are the new ones, so a wait that fails after doesn't leave a
     # warning about a setup that is in fact current.
     installs = context.session.installs()

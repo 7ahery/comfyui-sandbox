@@ -332,7 +332,7 @@ def test_update_system_upgrades_docker_and_the_nvidia_toolkit_as_root_then_resta
 
     assert result.exit_code == 0, result.stderr
     ran = root_commands(runner)
-    assert ran[0] == ("apt-get", "update")
+    assert ran[0] == ("apt-get", "update", "-o", "APT::Update::Error-Mode=any")
     [upgrade] = [a for a in ran if "--only-upgrade" in a]
     assert {
         "docker-ce",

@@ -100,9 +100,11 @@ DEPLOY = [
     "prepare_data.sh",
     "prepare_start.sh",
     "deploy_comfyui.sh",
+    "network_rules.sh",
     "wait_ready.sh",
     "models_structure.sh",
     "manager_settings.sh",
+    "network_rules.sh",  # after the restart
     "wait_ready.sh",
     "verify.sh",
 ]
