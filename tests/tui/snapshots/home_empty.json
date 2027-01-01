@@ -32,7 +32,7 @@
     "",
     "",
     "",
-    "  ↑↓  move    enter  choose    ctrl+c  quit                                       GPU <bar:10> <pct>   VRAM  0.0/24 GB"
+    "  ↑↓  move    enter  choose    ctrl+c  quit                                       GPU <bar:10> <pct>   VRAM <gb>/24 GB"
    ]
   ]
  ],

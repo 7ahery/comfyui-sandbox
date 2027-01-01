@@ -32,7 +32,7 @@
     "",
     "",
     "",
-    "  ↑↓  move    pgup pgdn  page    enter  open    ctrl+c  quit                      GPU <bar:10> <pct>   VRAM 10.0/24 GB"
+    "  ↑↓  move    pgup pgdn  page    enter  open    ctrl+c  quit                      GPU <bar:10> <pct>   VRAM <gb>/24 GB"
    ]
   ],
   [
@@ -107,7 +107,7 @@
     "",
     "",
     "",
-    "  ↑↓  move    pgup pgdn  page    enter  open    ctrl+c  quit                                                              GPU <bar:10> <pct>   VRAM 10.0/24 GB"
+    "  ↑↓  move    pgup pgdn  page    enter  open    ctrl+c  quit                                                              GPU <bar:10> <pct>   VRAM <gb>/24 GB"
    ]
   ]
  ],

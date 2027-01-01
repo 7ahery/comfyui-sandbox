@@ -32,7 +32,7 @@
     "",
     "",
     "",
-    "  ↑↓  move    enter  choose    esc  back    ctrl+c  quit                          GPU <bar:10> <pct>   VRAM 10.0/24 GB"
+    "  ↑↓  move    enter  choose    esc  back    ctrl+c  quit                          GPU <bar:10> <pct>   VRAM <gb>/24 GB"
    ]
   ],
   [
@@ -67,7 +67,7 @@
     "  │ Prompt executed in 4.71 seconds                                                                                  ┃",
     "  ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯",
     "",
-    "  ↑↓ pgup pgdn  scroll    l  full screen    esc  back                             GPU <bar:10> <pct>   VRAM 10.0/24 GB"
+    "  ↑↓ pgup pgdn  scroll    l  full screen    esc  back                             GPU <bar:10> <pct>   VRAM <gb>/24 GB"
    ]
   ],
   [
@@ -102,7 +102,7 @@
     "  loaded completely 0.2 GB                                                                                           │",
     "  Prompt executed in 4.71 seconds                                                                                    ┃",
     "",
-    "  ↑↓ pgup pgdn  scroll    l  exit full    esc  back                               GPU <bar:10> <pct>   VRAM 10.0/24 GB"
+    "  ↑↓ pgup pgdn  scroll    l  exit full    esc  back                               GPU <bar:10> <pct>   VRAM <gb>/24 GB"
    ]
   ],
   [
@@ -137,7 +137,7 @@
     "  100%|##########| 20/20 [00:03<00:00, 5.30it/s]                                                                     ┃",
     "  Requested to load AutoencoderKL                                                                                    │",
     "",
-    "  ↑↓ pgup pgdn  scroll    l  exit full    esc  back                               GPU <bar:10> <pct>   VRAM 10.0/24 GB"
+    "  ↑↓ pgup pgdn  scroll    l  exit full    esc  back                               GPU <bar:10> <pct>   VRAM <gb>/24 GB"
    ]
   ],
   [
@@ -172,7 +172,7 @@
     "   50%|#####     | 10/20 [00:01<00:01, 7.29it/s]                                                                     │",
     "   75%|#######   | 15/20 [00:02<00:00, 7.29it/s]                                                                     │",
     "",
-    "  ↑↓ pgup pgdn  scroll    l  exit full    esc  back                               GPU <bar:10> <pct>   VRAM 10.0/24 GB"
+    "  ↑↓ pgup pgdn  scroll    l  exit full    esc  back                               GPU <bar:10> <pct>   VRAM <gb>/24 GB"
    ]
   ],
   [
@@ -207,7 +207,7 @@
     "  │ Prompt executed in 4.71 seconds                                                                                  ┃",
     "  ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯",
     "",
-    "  ↑↓ pgup pgdn  scroll    l  full screen    esc  back                             GPU <bar:10> <pct>   VRAM 10.0/24 GB"
+    "  ↑↓ pgup pgdn  scroll    l  full screen    esc  back                             GPU <bar:10> <pct>   VRAM <gb>/24 GB"
    ]
   ],
   [
@@ -242,7 +242,7 @@
     "",
     "",
     "",
-    "  ↑↓  move    enter  choose    esc  back    ctrl+c  quit                          GPU <bar:10> <pct>   VRAM 10.0/24 GB"
+    "  ↑↓  move    enter  choose    esc  back    ctrl+c  quit                          GPU <bar:10> <pct>   VRAM <gb>/24 GB"
    ]
   ],
   [
@@ -277,7 +277,7 @@
     "  │ Prompt executed in 5.67 seconds                                                                                  ┃",
     "  ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯",
     "",
-    "  ↑↓ pgup pgdn  scroll    l  full screen    esc  back   ○ stopped · no new output                       VRAM 10.0/24 GB"
+    "  ↑↓ pgup pgdn  scroll    l  full screen    esc  back   ○ stopped · no new output                       VRAM <gb>/24 GB"
    ]
   ],
   [
@@ -312,7 +312,7 @@
     "",
     "",
     "",
-    "  ↑↓  move    pgup pgdn  page    enter  open    ctrl+c  quit                      GPU <bar:10> <pct>   VRAM 10.0/24 GB"
+    "  ↑↓  move    pgup pgdn  page    enter  open    ctrl+c  quit                      GPU <bar:10> <pct>   VRAM <gb>/24 GB"
    ]
   ]
  ],

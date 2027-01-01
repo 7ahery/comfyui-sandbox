@@ -32,7 +32,7 @@
     "",
     "",
     "",
-    "  l  full log                                                                     GPU <bar:10> <pct>   VRAM  7.5/24 GB"
+    "  l  full log                                                                     GPU <bar:10> <pct>   VRAM <gb>/24 GB"
    ]
   ],
   [
@@ -67,7 +67,7 @@
     "",
     "",
     "",
-    "  ↑↓ pgup pgdn  scroll    l esc  back                                             GPU <bar:10> <pct>   VRAM  7.5/24 GB"
+    "  ↑↓ pgup pgdn  scroll    l esc  back                                             GPU <bar:10> <pct>   VRAM <gb>/24 GB"
    ]
   ],
   [
@@ -102,7 +102,7 @@
     "",
     "",
     "",
-    "  ↑↓  move    enter  choose    esc  back    ctrl+c  quit                          GPU <bar:10> <pct>   VRAM  7.5/24 GB"
+    "  ↑↓  move    enter  choose    esc  back    ctrl+c  quit                          GPU <bar:10> <pct>   VRAM <gb>/24 GB"
    ]
   ],
   [
@@ -137,7 +137,7 @@
     "  │ ComfyUI is running at http://127.0.0.1:8188                                                                      ┃",
     "  ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯",
     "",
-    "  ↑↓ pgup pgdn  scroll    l  full screen    esc ×2  stop                          GPU <bar:10> <pct>   VRAM 10.0/24 GB"
+    "  ↑↓ pgup pgdn  scroll    l  full screen    esc ×2  stop                          GPU <bar:10> <pct>   VRAM <gb>/24 GB"
    ]
   ],
   [
@@ -172,7 +172,7 @@
     "  │ ComfyUI is running at http://127.0.0.1:8188                                                                      ┃",
     "  ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯",
     "",
-    "  ↑↓ pgup pgdn  scroll    l  full screen    esc ×2  stop                          GPU <bar:10> <pct>   VRAM 10.0/24 GB"
+    "  ↑↓ pgup pgdn  scroll    l  full screen    esc ×2  stop                          GPU <bar:10> <pct>   VRAM <gb>/24 GB"
    ]
   ],
   [
@@ -207,7 +207,7 @@
     "",
     "",
     "",
-    "                                                                                  GPU <bar:10> <pct>   VRAM  7.5/24 GB"
+    "                                                                                  GPU <bar:10> <pct>   VRAM <gb>/24 GB"
    ]
   ],
   [
@@ -242,7 +242,7 @@
     "",
     "",
     "",
-    "  ↑↓  move    enter  choose    esc  back    ctrl+c  quit                          GPU <bar:10> <pct>   VRAM  7.5/24 GB"
+    "  ↑↓  move    enter  choose    esc  back    ctrl+c  quit                          GPU <bar:10> <pct>   VRAM <gb>/24 GB"
    ]
   ],
   [
@@ -277,7 +277,7 @@
     "",
     "",
     "",
-    "  l  full log                                                                     GPU <bar:10> <pct>   VRAM  7.5/24 GB"
+    "  l  full log                                                                     GPU <bar:10> <pct>   VRAM <gb>/24 GB"
    ]
   ],
   [
@@ -312,7 +312,7 @@
     "",
     "",
     "",
-    "  ↑↓  move    enter  choose    esc  back    ctrl+c  quit                          GPU <bar:10> <pct>   VRAM 10.0/24 GB"
+    "  ↑↓  move    enter  choose    esc  back    ctrl+c  quit                          GPU <bar:10> <pct>   VRAM <gb>/24 GB"
    ]
   ],
   [
@@ -347,7 +347,7 @@
     "",
     "",
     "",
-    "  ↑↓  move    enter  choose    esc  back    ctrl+c  quit                          GPU <bar:10> <pct>   VRAM 10.0/24 GB"
+    "  ↑↓  move    enter  choose    esc  back    ctrl+c  quit                          GPU <bar:10> <pct>   VRAM <gb>/24 GB"
    ]
   ]
  ],
