@@ -43,7 +43,9 @@ def test_a_firewall_that_lets_it_through_is_not_blamed(tmp_path, rules, fake):
     done = check(Firewall(tmp_path, rules), connect_error="[Errno 101] Network is unreachable", **fake)
 
     assert done.returncode == 4, done.stdout
-    assert "pypi.org" in done.stdout and "Network is unreachable" in done.stdout
+    assert done.stdout.strip() == (
+        "[error] the container could not connect to pypi.org: [Errno 101] Network is unreachable"
+    )
 
 
 @pytest.mark.parametrize("fake", [{"running": "false"}, {"docker_down": "1"}])
