@@ -6,6 +6,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html). A major version may
 break the command line or the files the tool writes.
 
+## [1.2.1](https://github.com/7ahery/comfyui-sandbox/compare/v1.2.0...v1.2.1) (2027-01-01)
+
+
+### Fixed
+
+* Keep a sandbox's internet access when another sandbox or distro starts Docker ([#11](https://github.com/7ahery/comfyui-sandbox/issues/11)) ([a4fdfad](https://github.com/7ahery/comfyui-sandbox/commit/a4fdfad6f5ebd172f343403579f3665803cdcd46))
+* Start ComfyUI again after another program held its port ([#9](https://github.com/7ahery/comfyui-sandbox/issues/9)) ([3c1f72b](https://github.com/7ahery/comfyui-sandbox/commit/3c1f72be34e761f7f89d7cdd2a36264cef59d6a7))
+
 ## [1.2.0](https://github.com/7ahery/comfyui-sandbox/compare/v1.1.1...v1.2.0) (2026-12-17)
 
 
