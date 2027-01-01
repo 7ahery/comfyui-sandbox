@@ -57,20 +57,28 @@ def test_nothing_is_tested_and_no_docker_started_without_a_running_container(tmp
     assert done.stdout.startswith("[info] ComfyUI is not running")
 
 
-def test_a_container_that_does_not_exist_is_not_running(tmp_path):
-    done = check(Firewall(tmp_path), inspect_error="Error: No such object: comfyui")
+@pytest.mark.parametrize(
+    "error", ["Error: No such object: comfyui", "Error response from daemon: No such container: comfyui"]
+)
+def test_a_container_that_does_not_exist_is_not_running(tmp_path, error):
+    done = check(Firewall(tmp_path), inspect_error=error)
 
     assert done.returncode == 0, done.stdout
     assert done.stdout.startswith("[info] ComfyUI is not running")
 
 
-def test_a_container_that_cannot_be_read_is_not_called_stopped(tmp_path):
-    done = check(Firewall(tmp_path), inspect_error="permission denied while trying to connect to the Docker API")
+@pytest.mark.parametrize(
+    "error",
+    [
+        "permission denied while trying to connect to the Docker API",
+        "dial unix /var/run/docker.sock: connect: no such file or directory",
+    ],
+)
+def test_a_container_that_cannot_be_read_is_not_called_stopped(tmp_path, error):
+    done = check(Firewall(tmp_path), inspect_error=error)
 
     assert done.returncode == 1, done.stdout
-    assert done.stdout.strip() == (
-        "[error] the container could not be read: permission denied while trying to connect to the Docker API"
-    )
+    assert done.stdout.strip() == f"[error] the container could not be read: {error}"
 
 
 def test_a_test_cut_off_by_its_time_limit_counts_as_offline(tmp_path):

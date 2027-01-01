@@ -13,7 +13,7 @@ stopped() { echo "[info] ComfyUI is not running"; exit 0; }
 systemctl is-active --quiet docker || stopped
 if ! running=$(docker inspect -f '{{.State.Running}}' comfyui 2>&1); then
   # No container is one that isn't running. Any other failure says nothing about it.
-  case "$running" in *[Nn]"o such "*) stopped;; esac
+  case "$running" in *[Nn]"o such object"*|*[Nn]"o such container"*) stopped;; esac
   fail 1 "the container could not be read: ${running##*$'\n'}"
 fi
 grep -qx true <<< "$running" || stopped
